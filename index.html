@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Sjonnie</title>
-<meta name="claude:search" content="Sjonnie is een pratende AI-maatje in het Nederlands. Je typt of praat tegen hem en hij antwoordt lief en rustig, met een mannenstem. Getekend jaren 90-portret in krijtstreeppak boven een chatvenster. Ook wel: praatbot, talkbot, voice companion.">
+<meta name="claude:search" content="Sjonnie is een pratende AI-maatje in het Nederlands. Je typt of praat tegen hem en hij antwoordt lief en rustig, met een mannenstem. Beeldvullend getekend jaren 90-portret in krijtstreeppak dat meebeweegt met zijn stem, zonder chatvenster. Ook wel: praatbot, talkbot, voice companion.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -20,40 +20,35 @@ body{background:var(--green);color:var(--ivory);font:17px/1.5 Fig,system-ui,sans
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--rose);outline-offset:2px}
-.app{height:100dvh;display:grid;grid-template-rows:minmax(200px,43dvh) minmax(0,1fr) auto}
-.scene{position:relative;overflow:hidden;background:#3a2820}
-.scene svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.top{position:absolute;inset:0 0 auto;padding:max(12px,env(safe-area-inset-top)) 14px 0;display:flex;justify-content:space-between;align-items:flex-start}
-h1{font:400 34px/1 Young,Georgia,serif;margin:4px 0 0;text-shadow:0 2px 14px #0008}
-h1 small{display:block;font:500 14px/1.4 Fig,sans-serif;opacity:.9;margin-top:4px}
-.ic{width:44px;height:44px;border-radius:50%;background:#0006;display:grid;place-items:center}
-.ic svg,.mic svg,.send svg{position:static;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.status{position:absolute;left:50%;bottom:12px;translate:-50% 0;background:var(--deep);padding:5px 14px;border-radius:99px;font-size:14px;white-space:nowrap}
-.chat{overflow-y:auto;padding:18px 16px 8px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
-.chat>:first-child{margin-top:auto}
-.b{max-width:84%;padding:10px 15px;border-radius:20px;white-space:pre-wrap;overflow-wrap:anywhere}
-.s{background:var(--ivory);color:var(--ink);align-self:flex-start;border-bottom-left-radius:5px}
-.a{background:#1d5a4b;align-self:flex-end;border-bottom-right-radius:5px}
-.live{opacity:.65}
-.dots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#6b7a73;margin-right:4px;animation:d 1s infinite alternate}
-.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}@keyframes d{to{opacity:.2}}
-.note{align-self:center;text-align:center;font-size:14px;color:var(--soft);max-width:34ch}
-.help{background:var(--rose);color:#3a120a;border-radius:18px;padding:14px 16px;font-size:16px}
-.help b{display:block;font-size:18px}.help p{margin:2px 0 10px}
+.scene{position:fixed;inset:0;overflow:hidden;background:#3a2820}
+.scene svg#pic{position:absolute;inset:0;width:100%;height:100%;display:block}
+.top{position:fixed;inset:0 0 auto;padding:max(12px,env(safe-area-inset-top)) 16px 0;display:flex;gap:8px;align-items:flex-start;z-index:2}
+h1{font:400 30px/1 Young,Georgia,serif;margin:6px auto 0 0;text-shadow:0 2px 14px #000a}
+h1 small{display:block;font:500 14px/1.4 Fig,sans-serif;margin-top:4px}
+.ic{width:52px;height:52px;border-radius:50%;background:#06201acc;display:grid;place-items:center;flex:none}
+.top .ic{width:46px;height:46px}
+.ic svg,.mic svg,.send svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dock{position:fixed;inset:auto 0 0;padding:90px 16px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;z-index:3;background:linear-gradient(#0000,#06140fcc 65%);pointer-events:none}
+.dock>*{pointer-events:auto}
+.status{background:none;color:var(--ivory);font-size:16px;font-weight:500;min-height:44px;padding:0 16px;text-shadow:0 1px 6px #000}
+.keys{display:grid;grid-template-columns:52px 84px 52px;gap:26px;align-items:center}
+.mic{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:var(--rose);color:#3a120a}
+.mic svg{width:36px;height:36px}
+.mic.on{animation:p 1.2s infinite}@keyframes p{0%{box-shadow:0 0 0 0 #ff9d8aaa}100%{box-shadow:0 0 0 26px #ff9d8a00}}
+.bar{display:flex;gap:8px;width:min(560px,100%)}
+.bar input{flex:1;height:52px;border:0;border-radius:26px;background:var(--ivory);color:var(--ink);padding:0 20px;font-size:17px}
+.send{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--rose);color:#3a120a}
+.sub{max-width:min(620px,100%);max-height:22dvh;overflow:auto;text-align:center;font-size:19px;line-height:1.35;font-weight:500;background:#06201acc;border-radius:16px;padding:10px 16px}
+.note{background:var(--ivory);color:var(--ink);border-radius:16px;padding:12px 16px;max-width:36ch;text-align:center;font-size:16px}
+.help{position:relative;background:var(--rose);color:#3a120a;border-radius:18px;padding:14px 16px;font-size:16px;width:min(440px,100%)}
+.help b{display:block;font-size:18px;padding-right:44px}.help p{margin:2px 0 10px}
 .help a{display:inline-block;background:#3a120a;color:#fff;text-decoration:none;font-weight:700;padding:10px 16px;border-radius:99px;margin:0 6px 6px 0}
-.bar{padding:10px 14px max(14px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:flex-end;background:var(--deep)}
-textarea{flex:1;resize:none;height:52px;max-height:130px;border:1.5px solid var(--line);background:var(--green);border-radius:26px;padding:12px 18px;line-height:1.5}
-textarea::placeholder{color:var(--soft)}
-.mic,.send{width:52px;height:52px;flex:none;border-radius:50%;display:grid;place-items:center}
-.mic{width:64px;height:64px;margin:-12px 0 0;background:var(--rose);color:#3a120a}
-.mic svg{width:28px;height:28px}
-.mic.on{animation:p 1.2s infinite}@keyframes p{0%{box-shadow:0 0 0 0 #ff9d8a99}100%{box-shadow:0 0 0 18px #ff9d8a00}}
-.send{background:var(--ivory);color:var(--green)}
-.go{position:absolute;inset:auto 0 0;padding:70px 20px max(26px,env(safe-area-inset-bottom));background:linear-gradient(#0e3a3000,var(--green) 34%);text-align:center;z-index:5}
-.go h2{font:400 32px/1.1 Young,Georgia,serif;margin:0 0 8px}.go p{margin:0 auto 18px;max-width:34ch;color:var(--soft)}
+.help button{position:absolute;top:4px;right:4px;width:44px;height:44px;background:none;font-size:26px;line-height:1}
+.go{position:fixed;inset:auto 0 0;padding:120px 20px max(26px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#06140ff2 48%);text-align:center;z-index:5}
+.go h2{font:400 34px/1.1 Young,Georgia,serif;margin:0 0 6px}.go p{margin:0 auto 18px;max-width:34ch}
 .big{background:var(--rose);color:#3a120a;font-weight:700;font-size:19px;padding:15px 30px;border-radius:99px;min-height:54px}
-.go small{display:block;margin-top:14px;font-size:14px;color:var(--soft)}
-body.start .app{grid-template-rows:72dvh 1fr}body.start .chat,body.start .bar,body.start .status{display:none}
+.go small{display:block;margin-top:14px;font-size:14px}
+body.start .dock{display:none}
 dialog{border:0;border-radius:24px;background:var(--ivory);color:var(--ink);width:min(440px,calc(100vw - 24px));padding:22px;max-height:90dvh;overflow:auto}
 dialog::backdrop{background:#041511cc}
 dialog h2{font:400 26px/1.1 Young,Georgia,serif;margin:0 0 14px}
@@ -63,46 +58,48 @@ dialog .row{display:flex;gap:10px;align-items:center}dialog .row input{width:22p
 dialog p{font-size:14px;margin:6px 0;color:#4b5a53}dialog a{color:#0e5a48}
 .dk{background:var(--green);color:#fff;border-radius:99px;padding:11px 22px;font-weight:700;min-height:46px}.lt{background:none;color:#9b2f1c;font-weight:600;min-height:46px;padding:0 8px}
 .foot{display:flex;justify-content:space-between;margin-top:18px}
-@media(min-width:900px){.app,body.start .app{grid-template:minmax(0,1fr) auto/46% 1fr}.scene{grid-row:1/3}.chat{padding:28px max(28px,6vw)}.bar{padding:16px max(28px,6vw) 20px}
- .go{left:46%;top:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--green)}.go h2{font-size:46px}h1{font-size:46px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body class="start">
-<div class="app">
 <div class="scene">
-<svg id="pic" viewBox="0 0 400 440" preserveAspectRatio="xMidYMin slice" role="img" aria-label="Getekend portret van Sjonnie">
+<svg id="pic" viewBox="36 -52 328 710" preserveAspectRatio="xMidYMin slice" role="img" aria-label="Getekend portret van Sjonnie">
 <defs>
 <linearGradient id="fold" x1="0" x2="1"><stop offset="0" stop-color="#4a3328"/><stop offset=".35" stop-color="#7d5f4d"/><stop offset=".6" stop-color="#5c4336"/><stop offset="1" stop-color="#382419"/></linearGradient>
-<pattern id="curt" width="58" height="440" patternUnits="userSpaceOnUse"><rect width="58" height="440" fill="url(#fold)"/></pattern>
+<pattern id="curt" width="58" height="1300" patternUnits="userSpaceOnUse"><rect width="58" height="1300" fill="url(#fold)"/></pattern>
 <linearGradient id="skin" x1=".2" y1="0" x2=".85" y2="1"><stop offset="0" stop-color="#f3c7a4"/><stop offset=".55" stop-color="#e3aa84"/><stop offset="1" stop-color="#bd7d5b"/></linearGradient>
 <linearGradient id="hair" x1=".2" y1="0" x2=".8" y2="1"><stop offset="0" stop-color="#5b3a28"/><stop offset=".5" stop-color="#35201a"/><stop offset="1" stop-color="#1d110e"/></linearGradient>
 <linearGradient id="tie" x1="0" x2="1"><stop offset="0" stop-color="#17614e"/><stop offset="1" stop-color="#0a3a2e"/></linearGradient>
 <pattern id="pin" width="15" height="15" patternUnits="userSpaceOnUse" patternTransform="rotate(7)"><rect width="15" height="15" fill="#20222e"/><path d="M7 0V15" stroke="#8d8fa0" stroke-width=".9" stroke-dasharray="2 1.4"/></pattern>
 <pattern id="pin2" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(-24)"><rect width="13" height="13" fill="#282a38"/><path d="M6 0V13" stroke="#9799aa" stroke-width=".9" stroke-dasharray="2 1.4"/></pattern>
 <pattern id="pin3" width="13" height="13" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><rect width="13" height="13" fill="#282a38"/><path d="M6 0V13" stroke="#9799aa" stroke-width=".9" stroke-dasharray="2 1.4"/></pattern>
-<clipPath id="fc"><path d="M129 170C127 204 130 232 137 254C143 272 164 293 181 301C193 306 209 306 221 301C238 293 259 272 265 254C272 232 275 204 273 170C273 120 246 92 200 92C154 92 129 120 129 170Z"/></clipPath>
+<clipPath id="fc"><path id="fA" d="M129 170C127 204 130 232 137 254C143 272 164 293 181 301C193 306 209 306 221 301C238 293 259 272 265 254C272 232 275 204 273 170C273 120 246 92 200 92C154 92 129 120 129 170Z"/></clipPath>
+<clipPath id="ec"><path d="M149 191C155 179 176 177 188 191C178 201 158 202 149 191ZM214 191C226 177 247 179 253 191C244 202 224 201 214 191Z"/></clipPath>
 <clipPath id="mc"><path id="mclip" d=""/></clipPath>
 <filter id="b6" x="-80%" y="-120%" width="260%" height="340%"><feGaussianBlur stdDeviation="7"/></filter><filter id="b14" x="-80%" y="-120%" width="260%" height="340%"><feGaussianBlur stdDeviation="14"/></filter><filter id="b2" x="-80%" y="-120%" width="260%" height="340%"><feGaussianBlur stdDeviation="2"/></filter>
 </defs>
-<rect x="-400" width="1200" height="440" fill="url(#curt)"/>
+<rect x="-900" y="-300" width="2200" height="1300" fill="url(#curt)"/>
 <ellipse cx="180" cy="150" rx="260" ry="190" fill="#e9c9a6" opacity=".16" filter="url(#b14)"/>
 <path d="M92 440V180C80 80 150 36 210 50C290 60 300 140 282 250V440Z" transform="translate(-44 14)" fill="#170c08" opacity=".5" filter="url(#b14)"/>
 <g id="body">
-<path d="M-30 460C-20 392 30 366 90 350L160 322H242L312 350C372 366 420 392 430 460Z" fill="url(#pin)"/>
-<path d="M148 330L200 440L254 330L240 306H162Z" fill="#f5f3f2"/><path d="M200 440L254 330L246 316L214 350Z" fill="#d6d4da"/>
-<path d="M163 262V318C172 342 190 352 201 354C214 352 232 342 240 318V262Z" fill="#c98c68"/><path d="M163 288C182 318 222 318 240 288V312C222 334 182 334 163 312Z" fill="#94593f" opacity=".6"/>
-<path d="M190 353H212L219 374L208 382H193L183 374Z" fill="url(#tie)"/><path d="M193 382H208L222 450H178Z" fill="url(#tie)"/><path d="M196 384L190 440" stroke="#2f8a71" stroke-width="2" opacity=".5"/>
-<path d="M160 304C152 312 146 326 143 340L172 374L200 354C180 346 166 326 160 304Z" fill="#fff"/><path d="M242 304C250 312 256 326 259 340L231 374L201 354C222 346 236 326 242 304Z" fill="#ebe9ec"/>
-<path d="M144 322L104 346L92 392L122 396L110 410L196 460L186 440Z" fill="url(#pin2)"/><path d="M257 322L298 346L310 392L280 396L292 410L206 460L216 440Z" fill="url(#pin3)"/>
-<path d="M144 322L104 346L92 392L122 396L110 410L196 460M257 322L298 346L310 392L280 396L292 410L206 460" fill="none" stroke="#0d0e15" stroke-width="1.6"/>
+<path d="M-70 1000L-46 470C-34 396 24 366 90 350L160 322H242L312 350C378 366 436 396 448 470L472 1000Z" fill="url(#pin)"/>
+<path d="M-70 1000L-46 470C-40 430 -20 404 8 386C-6 470 4 700 0 1000Z M472 1000L448 470C442 430 422 404 394 386C408 470 398 700 402 1000Z" fill="#0b0c12" opacity=".4" filter="url(#b14)"/>
+<path d="M146 326L201 580L256 326L240 306H162Z" fill="#f5f3f2"/><path d="M201 580L256 326L246 316L212 360Z" fill="#d3d1d8"/>
+<path d="M163 262V318C172 342 190 352 201 354C214 352 232 342 240 318V262Z" fill="#c98c68"/><path id="nsh" d="M163 284C182 318 222 318 240 284V310C222 336 182 336 163 310Z" fill="#94593f" opacity=".6"/>
+<path d="M186 298C190 316 192 332 194 346M218 298C214 316 211 332 208 346" stroke="#a5684a" stroke-width="2" fill="none" opacity=".45"/>
+<path d="M190 353H212L220 375L209 384H193L182 375Z" fill="url(#tie)"/><path d="M193 384H209L228 520L203 590L176 520Z" fill="url(#tie)"/><path d="M197 388L188 520" stroke="#2f8a71" stroke-width="2.5" opacity=".45"/><path d="M192 366C198 372 206 372 212 366" stroke="#083026" stroke-width="1.5" fill="none" opacity=".7"/>
+<path d="M160 304C152 312 146 326 143 340L172 376L200 354C180 346 166 326 160 304Z" fill="#fff"/><path d="M242 304C250 312 256 326 259 340L231 376L201 354C222 346 236 326 242 304Z" fill="#ebe9ec"/>
+<path d="M144 322L102 346L74 414L112 418L96 438L198 612L202 578Z" fill="url(#pin2)"/><path d="M257 322L300 346L328 414L290 418L306 438L204 612L200 578Z" fill="url(#pin3)"/>
+<path d="M144 322L102 346L74 414L112 418L96 438L198 612L202 578ZM257 322L300 346L328 414L290 418L306 438L204 612L200 578Z" fill="none" stroke="#0d0e15" stroke-width="1.6"/>
+<path d="M199 608C206 700 204 860 206 1000" stroke="#0b0c12" stroke-width="2.5" fill="none"/><circle cx="212" cy="640" r="7.5" fill="#14151d" stroke="#4a4c5c" stroke-width="1.5"/>
+<path d="M298 474L346 466L345 473L299 482Z" fill="#14151d"/><path d="M302 474L310 452L320 466L332 446L341 467Z" fill="#f4f1ec"/>
 </g>
 <g id="head">
-<path d="M122 232C92 226 84 176 92 128C98 74 142 34 206 36C272 38 312 82 308 140C308 188 304 226 282 236C292 200 278 150 262 120H140C126 150 116 196 122 232Z" fill="#1d110e"/>
+<path id="hairb" d="M122 232C92 226 84 176 92 128C98 74 142 34 206 36C272 38 312 82 308 140C308 188 304 226 282 236C292 200 278 150 262 120H140C126 150 116 196 122 232Z" fill="#1d110e"/>
 <path d="M128 178C112 170 106 184 110 202C113 220 124 232 132 226Z" fill="#d99f79"/><path d="M116 188C120 194 122 204 126 214" stroke="#a8694b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
 <path d="M273 178C289 170 295 184 291 202C288 220 277 232 269 226Z" fill="#b97a59"/><path d="M285 188C281 194 279 204 275 214" stroke="#87503a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-<path d="M129 170C127 204 130 232 137 254C143 272 164 293 181 301C193 306 209 306 221 301C238 293 259 272 265 254C272 232 275 204 273 170C273 120 246 92 200 92C154 92 129 120 129 170Z" fill="url(#skin)"/>
-<g clip-path="url(#fc)">
+<path id="fB" d="M129 170C127 204 130 232 137 254C143 272 164 293 181 301C193 306 209 306 221 301C238 293 259 272 265 254C272 232 275 204 273 170C273 120 246 92 200 92C154 92 129 120 129 170Z" fill="url(#skin)"/>
+<g id="feat"><g clip-path="url(#fc)">
 <path d="M280 110C262 150 262 200 256 240C250 272 232 296 206 312H290Z" fill="#9a5b3f" opacity=".4" filter="url(#b6)"/>
 <path d="M120 80H280V128C240 108 160 108 120 140Z" fill="#7a432d" opacity=".5" filter="url(#b6)"/>
 <path d="M126 232C140 262 168 256 176 246C190 238 212 238 226 246C236 256 262 260 276 228V312H126Z" fill="#6d4636" opacity=".2" filter="url(#b6)"/>
@@ -112,7 +109,7 @@ dialog p{font-size:14px;margin:6px 0;color:#4b5a53}dialog a{color:#0e5a48}
 <g id="eyes">
 <g fill="#8f5238" opacity=".35" filter="url(#b2)"><ellipse cx="168" cy="183" rx="21" ry="10"/><ellipse cx="234" cy="183" rx="21" ry="10"/></g>
 <path d="M149 191C155 179 176 177 188 191C178 201 158 202 149 191Z" fill="#fdfaf5"/><path d="M214 191C226 177 247 179 253 191C244 202 224 201 214 191Z" fill="#f4efe8"/>
-<g id="pup"><circle cx="169" cy="189.5" r="8.6" fill="#4f8577"/><circle cx="169" cy="189.5" r="4.3" fill="#12201c"/><circle cx="166" cy="186.500" r="2.300" fill="#fff"/><circle cx="233" cy="189.5" r="8.6" fill="#477b6d"/><circle cx="233" cy="189.5" r="4.3" fill="#12201c"/><circle cx="230" cy="186.500" r="2.300" fill="#fff"/></g>
+<g clip-path="url(#ec)"><g id="pup"><circle cx="169" cy="189.5" r="8.6" fill="#4f8577"/><circle cx="169" cy="189.5" r="4.3" fill="#12201c"/><circle cx="166" cy="186.500" r="2.300" fill="#fff"/><circle cx="233" cy="189.5" r="8.6" fill="#477b6d"/><circle cx="233" cy="189.5" r="4.3" fill="#12201c"/><circle cx="230" cy="186.500" r="2.300" fill="#fff"/></g></g>
 <g class="lid" fill="#dba27d"><path id="lidL" d=""/><path id="lidR" d=""/></g>
 <path id="lashL" d="M147 192C155 178 177 176 189 191" stroke="#2a1711" stroke-width="3.2" fill="none" stroke-linecap="round"/><path id="lashR" d="M213 191C225 176 247 178 255 192" stroke="#2a1711" stroke-width="3.2" fill="none" stroke-linecap="round"/>
 <path d="M155 204C163 208 175 208 182 203M220 203C227 208 239 208 247 204" stroke="#a8694b" stroke-width="1.6" fill="none" opacity=".7" stroke-linecap="round"/>
@@ -123,7 +120,8 @@ dialog p{font-size:14px;margin:6px 0;color:#4b5a53}dialog a{color:#0e5a48}
 <path d="M185 229C183 236 190 238 195 236C199 240 206 240 210 236C216 238 221 235 218 228" fill="none" stroke="#93543a" stroke-width="2.2" stroke-linecap="round"/>
 <g fill="none" stroke="#a5654a" stroke-width="2" stroke-linecap="round" opacity=".65"><path d="M172 238C164 246 161 254 162 262M230 238C238 246 241 254 240 262"/></g>
 <g id="mouth"><path id="mIn" fill="#54201c"/><g clip-path="url(#mc)"><path id="teeth" fill="#fffaf2"/><ellipse id="tong" cx="201" fill="#c9605a" rx="15" ry="7"/></g><path id="lipU" fill="#bf6a58"/><path id="lipD" fill="#d07d69"/></g>
-<path d="M194 290C198 292 205 292 209 290" stroke="#a5654a" stroke-width="2" fill="none" stroke-linecap="round" opacity=".5"/>
+<path id="chin" d="M194 290C198 292 205 292 209 290" stroke="#a5654a" stroke-width="2" fill="none" stroke-linecap="round" opacity=".5"/>
+</g>
 <g id="hairf">
 <path d="M124 200C116 176 112 148 124 126C104 132 98 116 106 98C104 72 128 58 144 56C154 36 184 24 208 32C232 20 266 32 276 52C300 56 316 82 306 106C316 124 306 142 290 142C292 162 286 184 277 200C276 176 272 152 260 136C250 122 236 114 220 110C196 116 168 112 150 124C134 138 128 168 124 200Z" fill="url(#hair)"/>
 <g fill="none" stroke-linecap="round"><path d="M148 122C140 96 158 62 206 46M168 114C164 92 186 62 232 48M192 111C192 92 214 66 260 58M220 109C222 92 246 74 284 80M244 116C254 100 274 94 298 104" stroke="#7d543b" stroke-width="3.500" opacity=".8"/><path d="M156 118C150 98 170 70 214 54M180 112C178 94 200 70 246 54M206 110C208 94 230 76 272 68M232 112C240 98 260 86 294 92M128 118C122 100 130 78 150 66M118 116C112 102 118 84 134 72" stroke="#150b09" stroke-width="2.200" opacity=".75"/><path d="M172 84C184 68 200 60 220 54" stroke="#b98a66" stroke-width="4" opacity=".55"/></g>
@@ -132,22 +130,24 @@ dialog p{font-size:14px;margin:6px 0;color:#4b5a53}dialog a{color:#0e5a48}
 </g>
 </svg>
 
-<div class="top"><h1>Sjonnie<small>AI-maatje van Ankie</small></h1><button class="ic" id="gear" aria-label="Instellingen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></div>
-<div class="status" id="status" role="status">Hij is er</div>
 </div>
-<div class="chat" id="chat" aria-live="polite"></div>
-<form class="bar" id="bar">
-<textarea id="txt" rows="1" placeholder="Typ iets…" aria-label="Bericht aan Sjonnie" enterkeyhint="send"></textarea>
-<button class="mic" type="button" id="mic" aria-label="Praten"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-<button class="send" id="send" aria-label="Versturen"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-</form>
+<div class="top"><h1>Sjonnie<small>AI-maatje van Ankie</small></h1><claude-share></claude-share><button class="ic" id="gear" aria-label="Instellingen"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></div>
+<div class="dock" id="dock">
+<div class="help" id="help" role="alert" hidden><button id="helpx" aria-label="Sluiten">×</button><b>Je hoeft dit niet alleen te doen</b><p>Praat nu met een mens. Gratis, dag en nacht.</p><a href="tel:113">Bel 113</a><a href="https://www.113.nl" target="_blank" rel="noopener">Chat op 113.nl</a><a href="tel:112">Direct gevaar: 112</a></div>
+<div class="note" id="note" role="alert" hidden></div>
+<div class="sub" id="sub" aria-live="polite" hidden></div>
+<form class="bar" id="bar" hidden><input id="txt" placeholder="Typ iets…" aria-label="Bericht aan Sjonnie" enterkeyhint="send" autocomplete="off"><button class="send" aria-label="Versturen"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+<button class="status" id="status" aria-live="polite">Hij is er</button>
+<div class="keys"><button class="ic" id="kb" aria-label="Typen" aria-expanded="false"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg></button>
+<button class="mic" id="mic" aria-label="Praten"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<button class="ic" id="cc" aria-label="Ondertiteling" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 11h5M14 11h4M6 15h3M12 15h6"/></svg></button></div>
 </div>
-<div class="go" id="go"><h2>Hé Ankie</h2><p>Sjonnie luistert. Praat of typ, wat jij fijn vindt.</p><button class="big" id="begin">Praat met Sjonnie</button><small>Sjonnie is een AI, geen mens. Eerste keer laadt zijn stem (48 MB).</small></div>
+<div class="go" id="go"><h2>Hé Ankie</h2><p>Sjonnie luistert. Praat of typ, wat jij fijn vindt.</p><button class="big" id="begin">Praat met Sjonnie</button><small>Sjonnie is een AI, geen mens. Eerste keer laadt zijn stem (160 MB, liefst op wifi).</small></div>
 
 <dialog id="dlg"><h2>Instellingen</h2>
 <div id="keybox"><label for="apikey">Claude API-sleutel</label><input id="apikey" type="password" autocomplete="off" placeholder="sk-ant-…"><p>Eenmalig invullen. Blijft alleen op dit toestel. Maak er een op <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> en stel daar een maandlimiet in.</p><p id="keymsg" role="status"></p></div>
-<label for="voice">Stem</label><select id="voice"><option value="ronnie">Ronnie (helder)</option><option value="pim">Pim (rustig)</option><option value="toestel">Stem van dit toestel</option><option value="uit">Geen stem</option></select>
-<label for="speed">Tempo</label><select id="speed"><option value="0.9">Rustig</option><option value="1">Normaal</option><option value="1.15">Vlot</option></select>
+<label for="voice">Stem</label><select id="voice"><option value="M5">Warm en zacht</option><option value="M2">Diep en rustig</option><option value="M3">Zelfverzekerd</option><option value="ronnie">Licht, voor trage telefoon</option><option value="toestel">Stem van dit toestel</option></select><p>Kies er een, dan hoor je hem meteen.</p>
+<label for="speed">Tempo</label><select id="speed"><option value="0.88">Loom</option><option value="0.96">Normaal</option><option value="1.1">Vlot</option></select>
 <label class="row"><input type="checkbox" id="free"> Doorpraten: na elk antwoord luistert hij weer</label>
 <p>Het gesprek staat alleen op dit toestel. Wat je zegt gaat naar Claude (Anthropic) voor het antwoord. Praten gebruikt de spraakherkenning van je browser.</p>
 <div class="foot"><button class="lt" id="wipe">Wis gesprek</button><button class="dk" id="save">Klaar</button></div></dialog>

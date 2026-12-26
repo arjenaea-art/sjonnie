@@ -15,7 +15,8 @@ De sleutel staat alleen op dat toestel. **Zet hem nooit in deze repo.**
 ## Hoe het werkt
 
 - Brein: Claude Sonnet 5.6, antwoord komt per zin binnen en wordt meteen uitgesproken. Karakter staat in `PROMPT` in `app.js`.
-- Stem: Piper `nl_NL` Ronnie en Pim, draait op het toestel zelf (`voice/`).
+- Stem: Supertonic 3 (`stem/`), drie mannenstemmen, draait op het toestel zelf. Lukt dat niet, dan de lichte stem Piper Ronnie (`voice/`).
+- Lipbeweging: volgt live de klank van zijn stem.
 - Oren: spraakherkenning van de browser.
 - Gesprek wordt alleen op het toestel bewaard.
 - Bij signalen van zelfmoordgedachten toont de app meteen 113 en 112. Sjonnie is geen hulpverlener.
@@ -23,4 +24,4 @@ De sleutel staat alleen op dat toestel. **Zet hem nooit in deze repo.**
 
 ## Licenties
 
-Stemmen Ronnie en Pim: dataset CC0 ([OHF-Voice](https://github.com/OHF-Voice/voice-datasets)), model via [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). ONNX Runtime Web: MIT. Piper-phonemize: MIT, bevat [espeak-ng](https://github.com/espeak-ng/espeak-ng): GPL-3.0. Lettertypes Young Serif en Figtree: OFL 1.1.
+Supertonic 3: OpenRAIL-M, zie `stem/LICENSE.txt`, met gebruiksregels (onder meer: niemand nadoen zonder toestemming, altijd melden dat het AI is). Stem Ronnie: dataset CC0 ([OHF-Voice](https://github.com/OHF-Voice/voice-datasets)), model via [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). ONNX Runtime Web: MIT. Piper-phonemize: MIT, bevat [espeak-ng](https://github.com/espeak-ng/espeak-ng): GPL-3.0. Lettertypes Young Serif en Figtree: OFL 1.1.

@@ -5,7 +5,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('sjonnie.' + k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem('sjonnie.' + k); } catch {} }
 };
-const cfg = Object.assign({ voice: 'ronnie', speed: '1', free: true }, store.get('cfg', {}));
+const cfg = Object.assign({ voice: 'M5', speed: '0.88', free: true, cc: false }, store.get('cfg2', {}));
 let hist = store.get('hist', []);
 let started = false;
 
@@ -35,140 +35,180 @@ const CRISIS = /zelfmoord|zie het (leven |allemaal )?niet meer zitten|su[iï]cid
 
 /* ---------- Gezicht ---------- */
 const face = (() => {
-  const mouthAt = (o, w) => {
-    const L = 201 - w, R = 201 + w, c = 254, m = 261, d = o * 21; // mondhoeken c, midden m
-    const up = `M${L} ${c}C${L + 10} ${c + 4} 188 ${m} 201 ${m}C214 ${m} ${R - 10} ${c + 4} ${R} ${c}`;
-    const low = `C${R - 7} ${c + 9 + d * .7} 215 ${m + 8 + d} 201 ${m + 8 + d}C187 ${m + 8 + d} ${L + 7} ${c + 9 + d * .7} ${L} ${c}Z`;
-    $('mIn').setAttribute('d', up + low); $('mclip').setAttribute('d', up + low);
-    $('teeth').setAttribute('d', `M${L} ${c - 3}H${R}V${c + 6}C215 ${m + 8} 187 ${m + 8} ${L} ${c + 6}Z`);
-    $('tong').setAttribute('cy', m + 13 + d);
-    $('lipU').setAttribute('d', `M${L - 3} ${c - 1}C${L + 10} ${c - 1} 190 ${m - 9} 201 ${m - 6}C212 ${m - 9} ${R - 10} ${c - 1} ${R + 3} ${c - 1}C${R - 10} ${c + 5} 214 ${m + 1} 201 ${m + 1}C188 ${m + 1} ${L + 10} ${c + 5} ${L - 3} ${c - 1}Z`);
-    $('lipD').setAttribute('d', `M${L + 3} ${c + 5}C${L + 10} ${c + 9 + d * .7} 187 ${m + 7 + d} 201 ${m + 7 + d}C215 ${m + 7 + d} ${R - 10} ${c + 9 + d * .7} ${R - 3} ${c + 5}C${R - 11} ${m + 9 + d} 214 ${m + 15 + d} 201 ${m + 15 + d}C188 ${m + 15 + d} ${L + 11} ${m + 9 + d} ${L + 3} ${c + 5}Z`);
-  };
-  const lid = c => {
-    const h = 178 + 17 * c, dip = 1 + 8 * c;
-    $('lidL').setAttribute('d', `M147 191C154 174 178 173 190 191C178 ${h + dip} 158 ${h + dip} 147 191Z`);
-    $('lidR').setAttribute('d', `M212 191C224 173 248 174 255 191C244 ${h + dip} 224 ${h + dip} 212 191Z`);
-    const q = 178 + 25 * c;
-    $('lashL').setAttribute('d', `M147 192C155 ${q} 177 ${q - 2} 189 191`); $('lashR').setAttribute('d', `M213 191C225 ${q - 2} 247 ${q} 255 192`);
-  };
-  let mode = 'rust', open = 0, blink = 0, next = 2, analyser, buf, fake = false, look = 0, tilt = 0, br = 0;
-  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const frame = ms => {
-    const t = ms / 1000; let target = 0;
-    if (mode === 'praat') {
-      if (analyser) { analyser.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; target = Math.min(1, Math.sqrt(s / buf.length) * 7); }
-      if (fake) target = .25 + .35 * Math.abs(Math.sin(t * 9) * Math.sin(t * 5.3));
+  const set = (id, k, v) => $(id).setAttribute(k, v);
+  // o = open, w = halve breedte, r = getuit (oo/oe), s = glimlach
+  function mouth(o, w, r, s) {
+    const L = 201 - w, R = 201 + w, c = 257 - 3.5 * s + o * 2, m = 260.5 - o * 1.5, d = o * 25, f = 5 + 3.5 * r;
+    const up = `M${L} ${c}C${L + 9} ${c + 3 * s} 189 ${m} 201 ${m}C213 ${m} ${R - 9} ${c + 3 * s} ${R} ${c}`;
+    const b = m + 1.2 + d, k = c + 2 + d * .72;
+    const low = `C${R - 2} ${k} ${201 + w * .55} ${b} 201 ${b}C${201 - w * .55} ${b} ${L + 2} ${k} ${L} ${c}Z`;
+    set('mIn', 'd', up + low); set('mclip', 'd', up + low);
+    set('teeth', 'd', `M${L} ${c - 4}H${R}V${m + 5.5}C213 ${m + 7.5} 189 ${m + 7.5} ${L} ${m + 5.5}Z`); set('teeth', 'transform', `translate(0 ${-r * 3})`);
+    set('tong', 'cy', b + 4 - o * 4); set('tong', 'rx', 8 + w * .3); set('tong', 'opacity', Math.min(1, Math.max(0, o * 4 - .8)));
+    set('lipU', 'd', `M${L - 3} ${c - .5}C${L + 8} ${c - 3} 191 ${m - f - 4} 201 ${m - f - 1.5}C211 ${m - f - 4} ${R - 8} ${c - 3} ${R + 3} ${c - .5}C${R - 9} ${c + 3 * s + 1} 213 ${m + 1} 201 ${m + 1}C189 ${m + 1} ${L + 9} ${c + 3 * s + 1} ${L - 3} ${c - .5}Z`);
+    set('lipD', 'd', `M${L - 1} ${c}C${L + 2} ${k} ${201 - w * .55} ${b - .6} 201 ${b - .6}C${201 + w * .55} ${b - .6} ${R - 2} ${k} ${R + 1} ${c}C${R} ${k + 7} ${201 + w * .5} ${b + f + 4.5} 201 ${b + f + 4.5}C${201 - w * .5} ${b + f + 4.5} ${L} ${k + 7} ${L - 1} ${c}Z`);
+  }
+  function jaw(j) { // kaak zakt echt mee
+    const d = `M129 170C127 204 130 ${232 + j * .3} 137 ${254 + j * .6}C143 ${272 + j} 164 ${293 + j} 181 ${301 + j}C193 ${306 + j} 209 ${306 + j} 221 ${301 + j}C238 ${293 + j} 259 ${272 + j} 265 ${254 + j * .6}C272 ${232 + j * .3} 275 204 273 170C273 120 246 92 200 92C154 92 129 120 129 170Z`;
+    set('fA', 'd', d); set('fB', 'd', d); set('chin', 'transform', `translate(0 ${j * 1.3 + 2})`); set('nsh', 'transform', `translate(0 ${j * .8})`);
+  }
+  function lid(c) {
+    const h = 178 + 17 * c, dip = 1 + 8 * c, q = 178 + 25 * c;
+    set('lidL', 'd', `M147 191C154 174 178 173 190 191C178 ${h + dip} 158 ${h + dip} 147 191Z`);
+    set('lidR', 'd', `M212 191C224 173 248 174 255 191C244 ${h + dip} 224 ${h + dip} 212 191Z`);
+    set('lashL', 'd', `M147 192C155 ${q} 177 ${q - 2} 189 191`); set('lashR', 'd', `M213 191C225 ${q - 2} 247 ${q} 255 192`);
+  }
+  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? .15 : 1;
+  let mode = 'rust', an, wave, freq, hz, fake = false, soft = false;
+  let O = 0, W = 27, R = 0, E = 0, slow = 0, blink = 0, next = 2, shift = 0, gx = 0, gy = 0, GX = 0, GY = 0, turn = 0, nod = 0, tilt = 0, T = 0, turnT = 0, brow = 0, smile = 1;
+  const band = (a, b) => { let s = 0; const i = Math.round(a / hz), k = Math.round(b / hz); for (let n = i; n < k; n++) s += freq[n]; return s / (k - i) / 255; };
+  function hear(t) { // klank -> mondstand
+    let e = 0, open = 0, wide = 0, round = 0;
+    if (mode === 'praat' && fake) { e = .5 + .5 * Math.sin(t * 13) * Math.sin(t * 4.7); open = e * .6; wide = .5 + .5 * Math.sin(t * 3.1); round = Math.max(0, Math.sin(t * 2.3)) * .6; }
+    else if (mode === 'praat' && an) {
+      an.getFloatTimeDomainData(wave); an.getByteFrequencyData(freq);
+      let s = 0; for (const v of wave) s += v * v; e = Math.min(1, Math.sqrt(s / wave.length) * 6.5);
+      if (e > .04) {
+        const f1 = band(500, 1000), back = band(700, 1300), front = band(1700, 2700), hiss = band(4500, 9000), low = band(200, 450);
+        wide = Math.min(1, Math.max(0, (front - back) * 3.2 + .45)); round = Math.min(1, Math.max(0, (low - f1) * 2.4 + (back - front) * 1.6 - .25));
+        open = e * Math.min(1.25, .45 + f1 * 1.15) * (1 - round * .35); if (hiss > low * .9) { open = Math.min(open, .16); round = 0; wide = Math.max(wide, .7); }
+      }
     }
-    open += (target - open) * .45;
-    mouthAt(open, 30 - open * 6);
-    if (t > next) { blink = 1; next = t + 2.2 + Math.random() * 3.5; }
-    blink = Math.max(0, blink - .11); lid(blink > .5 ? (1 - blink) * 2 : blink * 2);
-    const k = .06, L = mode === 'denkt' ? 3.2 : 0, T = mode === 'luister' ? 3 : 0, B = mode === 'luister' ? -2.5 : mode === 'denkt' ? -1.5 : 0;
-    look += (L - look) * k; tilt += (T - tilt) * k; br += (B - br) * k;
-    const s = calm ? 0 : 1;
-    $('pup').setAttribute('transform', `translate(${look + s * Math.sin(t * .5) * .8} ${-look * .7})`);
-    $('head').setAttribute('transform', `translate(0 ${s * Math.sin(t * 1.5) * 1.1}) rotate(${tilt + s * Math.sin(t * .6) * .9 + open * s} 201 320)`);
-    $('body').setAttribute('transform', `translate(0 ${s * Math.sin(t * 1.5 - .4) * 1.3})`);
-    $('brows').setAttribute('transform', `translate(0 ${br - open * 1.5})`);
+    return { e, open: Math.min(1, open), wide, round };
+  }
+  let last = 0;
+  function frame(ms) {
+    const t = ms / 1000, k = Math.min(3, (ms - last) / 16.7 || 1); last = ms; const ease = v => 1 - Math.pow(1 - v, k);
+    const h = hear(t), talk = mode === 'praat';
+    O += (h.open - O) * ease(h.open > O ? .55 : .38); R += (h.round - R) * ease(.3);
+    const w = h.e > .04 ? 23 + 7 * h.wide - 9 * h.round - h.open * 2 : soft ? 24 : 27; W += (w - W) * ease(.3);
+    smile += ((soft ? .1 : talk ? .65 : mode === 'denkt' ? .45 : 1) - smile) * ease(.06);
+    mouth(O, W, R, smile); jaw(O * 11);
+    // nadruk: wenkbrauwen en knik op de klemtoon
+    E += (h.e - E) * ease(.25); slow += (h.e - slow) * ease(.035); const hit = Math.max(0, E - slow);
+    if (t > next) { blink = 1; next = t + 1.8 + Math.random() * 3.6; if (Math.random() < .2) next = t + .28; }
+    blink = Math.max(0, blink - .115 * k); lid(Math.max(blink > .5 ? (1 - blink) * 2 : blink * 2, .1 + (mode === 'luister' ? .06 : 0)));
+    if (t > shift) { shift = t + (talk ? 1.1 : 1.7) + Math.random() * 2; const away = Math.random() < (talk ? .28 : .12);
+      GX = away ? (Math.random() - .5) * 6 : (Math.random() - .5) * 1; GY = away ? -Math.random() * 2 : 0; turnT = (Math.random() - .5) * (talk ? 2 : .8); T = (Math.random() - .5) * (talk ? 5 : 2) + (mode === 'luister' ? 3.5 : 0); }
+    if (mode === 'denkt') { GX = 3.6; GY = -3; turnT = .7; }
+    gx += (GX - gx) * ease(.3); gy += (GY - gy) * ease(.3); turn += (turnT - turn) * ease(.045); tilt += (T - tilt) * ease(.04); nod += (hit * 9 - nod) * ease(.16);
+    brow += ((mode === 'luister' ? -2.5 : mode === 'denkt' ? -2 : 0) - hit * 9 - brow) * ease(.14);
+    const c = calm, br = Math.sin(t * 1.45) * c, tx = turn * c, ny = nod * c;
+    set('pup', 'transform', `translate(${gx} ${gy})`);
+    set('feat', 'transform', `translate(${tx * 4.5} ${ny * .6})`);
+    set('hairf', 'transform', `translate(${tx * 2} ${-ny * .25})`); set('hairb', 'transform', `translate(${-tx * 2.5} 0)`);
+    set('head', 'transform', `translate(${tx * 2} ${br * 1.1 + ny * .7}) rotate(${(tilt + Math.sin(t * .7) * .7) * c} 201 318)`);
+    set('body', 'transform', `translate(${tx * -.6} ${br * 1.5}) rotate(${tilt * c * .12} 201 700)`);
+    set('brows', 'transform', `translate(0 ${brow})`);
     requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
-  return { set(m) { mode = m; }, tap(a) { analyser = a; buf = new Float32Array(a.fftSize); }, fake(v) { fake = v; } };
+  }
+  const frameIt = () => { const wide = innerWidth / innerHeight > .85; $('pic').setAttribute('viewBox', wide ? '-300 -24 1000 600' : '36 -52 328 710'); };
+  addEventListener('resize', frameIt); frameIt(); requestAnimationFrame(frame);
+  return { set(m) { mode = m; shift = 0; }, tap(a, rate) { an = a; wave = new Float32Array(a.fftSize); freq = new Uint8Array(a.frequencyBinCount); hz = rate / a.fftSize; }, fake(v) { fake = v; }, soft(v) { soft = v; } };
 })();
 
-const LABEL = { rust: 'Hij is er', luister: 'Luistert…', denkt: 'Denkt even na…', praat: 'Praat. Tik om te stoppen' };
+const LABEL = { rust: 'Hij is er', luister: 'Luistert…', denkt: 'Denkt even na…', praat: 'Tik om hem te stoppen' };
 let mode = 'rust';
 function setMode(m, label) { mode = m; face.set(m); $('status').textContent = label || LABEL[m]; $('mic').classList.toggle('on', m === 'luister'); $('mic').setAttribute('aria-label', m === 'luister' ? 'Klaar met praten' : 'Praten'); }
 
 /* ---------- Stem ---------- */
 const voice = (() => {
-  let ctx, out, worker, state = 'leeg', loaded = '', n = 0, turn = 0, playing = null;
+  let ctx, out, worker, kind = '', state = 'leeg', n = 0, turn = 0, playing = null, light = false;
   const wait = new Map(), readyCbs = [];
   let tail = Promise.resolve();
   const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
   function unlock() {
     if (!ctx) {
       ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const warm = ctx.createBiquadFilter(); warm.type = 'lowshelf'; warm.frequency.value = 190; warm.gain.value = 2.5;
-      const an = ctx.createAnalyser(); an.fftSize = 1024; out = warm; warm.connect(an); an.connect(ctx.destination); face.tap(an);
+      const add = (type, f, g, q) => { const x = ctx.createBiquadFilter(); x.type = type; x.frequency.value = f; x.gain.value = g; if (q) x.Q.value = q; return x; };
+      // dicht op de microfoon: warm laag, zachte s, rustig volume
+      const chain = [add('lowshelf', 170, 4), add('peaking', 350, -1.5, .9), add('peaking', 3000, 1.2, .8), add('highshelf', 7500, -2)];
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -22; comp.ratio.value = 2.6; comp.attack.value = .008; comp.release.value = .18;
+      const vol = ctx.createGain(); vol.gain.value = 1.15; const an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .35;
+      [...chain, comp, vol, an, ctx.destination].reduce((a, b) => (a.connect(b), b)); out = chain[0]; face.tap(an, ctx.sampleRate);
     }
     session('playback'); ctx.resume().catch(() => {});
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start();
   }
-  const local = () => cfg.voice === 'ronnie' || cfg.voice === 'pim';
-  function flush() { readyCbs.splice(0).forEach(f => f()); }
+  const pick = () => light && /^M/.test(cfg.voice) ? 'ronnie' : cfg.voice;
+  const flush = () => readyCbs.splice(0).forEach(f => f());
+  function broken() { // grote stem lukt niet op dit toestel: pak de lichte
+    wait.forEach(r => r(null)); wait.clear(); worker?.terminate(); worker = null; const was = kind; kind = ''; state = 'fout';
+    if (was === 'groot') { light = true; load(); } else { if (mode === 'rust') setMode('rust'); flush(); }
+  }
   function load() {
-    if (!local() || (loaded === cfg.voice && state !== 'fout')) return;
-    loaded = cfg.voice; state = 'laadt';
+    if (kind === '' && store.get('zwaar', 0) >= 2) light = true; // twee keer vastgelopen: lichte stem
+    const v = pick(); if (v === 'toestel') { state = 'fout'; return flush(); }
+    const want = v === 'ronnie' ? 'licht' : 'groot'; if (kind === want && state !== 'fout') return;
+    worker?.terminate(); wait.forEach(r => r(null)); wait.clear(); kind = want; state = 'laadt'; if (want === 'groot') store.set('zwaar', store.get('zwaar', 0) + 1);
     try {
-      if (!worker) {
-        worker = new Worker('voice/tts-worker.js');
-        worker.onerror = () => { state = 'fout'; flush(); wait.forEach(r => r(null)); wait.clear(); };
-        worker.onmessage = ({ data: d }) => {
-          if (d.type === 'progress' && mode === 'rust' && state === 'laadt') $('status').textContent = `Stem laden ${Math.round(d.p * 100)}%`;
-          if (d.type === 'ready') { state = 'klaar'; if (mode === 'rust') setMode('rust'); flush(); }
-          if (d.type === 'audio') { wait.get(d.id)?.(d.pcm); wait.delete(d.id); }
-          if (d.type === 'error') { if (d.id) { wait.get(d.id)?.(null); wait.delete(d.id); } else { state = 'fout'; if (mode === 'rust') setMode('rust'); flush(); } }
-        };
-      }
-      worker.postMessage({ type: 'load', voice: cfg.voice });
-    } catch { state = 'fout'; flush(); }
+      const w = worker = new Worker(want === 'groot' ? 'stem/stem-worker.js' : 'voice/tts-worker.js');
+      w.onerror = () => { if (w === worker) broken(); };
+      w.onmessage = ({ data: d }) => {
+        if (w !== worker) return;
+        if (d.type === 'progress' && state === 'laadt' && mode === 'rust') $('status').textContent = `Stem laden ${Math.round(d.p * 100)}%`;
+        if (d.type === 'ready') { state = 'klaar'; if (want === 'groot') store.del('zwaar'); if (mode === 'rust') setMode('rust'); flush(); }
+        if (d.type === 'audio') { wait.get(d.id)?.(d); wait.delete(d.id); }
+        if (d.type === 'error') { if (d.id) { wait.get(d.id)?.(null); wait.delete(d.id); } else broken(); }
+      };
+      w.postMessage({ type: 'load', voice: v });
+    } catch { broken(); }
   }
   const ready = () => state === 'laadt' ? new Promise(r => readyCbs.push(r)) : Promise.resolve();
   async function synth(text) {
     await ready(); if (state !== 'klaar') return null;
-    const id = ++n; return new Promise(r => { wait.set(id, r); worker.postMessage({ type: 'speak', id, text, speed: +cfg.speed }); });
+    const id = ++n; return new Promise(r => { wait.set(id, r); worker.postMessage({ type: 'speak', id, text, voice: pick(), speed: +cfg.speed }); });
   }
   function device(text) {
     return new Promise(res => {
       const sy = window.speechSynthesis; if (!sy) return res();
       const u = new SpeechSynthesisUtterance(text), vs = sy.getVoices().filter(v => /^nl/i.test(v.lang));
-      u.lang = 'nl-NL'; u.voice = vs.find(v => /xander|maarten|frank|ruben|male\b/i.test(v.name) && !/female/i.test(v.name)) || vs.find(v => /^nl.NL/i.test(v.lang)) || vs[0] || null;
+      u.lang = 'nl-NL'; u.voice = vs.find(v => /xander|maarten|frank|ruben/i.test(v.name)) || vs.find(v => /^nl.NL/i.test(v.lang)) || vs[0] || null;
       u.rate = +cfg.speed; if (!u.voice || !/xander|maarten|frank|ruben/i.test(u.voice.name)) u.pitch = .75;
       const end = () => { playing = null; face.fake(false); clearTimeout(g); res(); };
       const g = setTimeout(end, 3000 + text.length * 120);
       u.onend = u.onerror = end; playing = { stop() { sy.cancel(); end(); } }; face.fake(true); sy.speak(u);
     });
   }
-  function play(pcm) {
+  function play({ pcm, rate }) {
     return new Promise(res => {
-      const b = ctx.createBuffer(1, pcm.length, 22050); b.copyToChannel(pcm, 0);
-      const s = ctx.createBufferSource(); s.buffer = b; s.connect(out);
+      const b = ctx.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0);
+      const s = ctx.createBufferSource(); s.buffer = b; if (rate < 40000) s.playbackRate.value = .93; s.connect(out);
       const end = () => { clearTimeout(g); playing = null; res(); };
-      const g = setTimeout(end, b.duration * 1000 + 2500);
+      const g = setTimeout(end, b.duration * 1100 + 2500);
       s.onended = end; playing = { stop() { try { s.stop(); } catch {} end(); } }; s.start();
     });
   }
   function say(text) {
-    if (cfg.voice === 'uit' || !started || !/[\p{L}\d]/u.test(text)) return;
-    const mine = turn, pcm = local() ? synth(text) : null;
+    if (!started || !/[\p{L}\d]/u.test(text)) return;
+    const mine = turn, pcm = cfg.voice === 'toestel' ? null : synth(text);
     tail = tail.then(async () => {
       if (mine !== turn) return;
       const a = pcm && await pcm; if (mine !== turn) return;
       session('playback'); if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 400))]).catch(() => {});
-      setMode('praat'); await (a ? play(a) : device(text));
+      setMode('praat'); caption(text); await (a ? play(a) : device(text));
     }).catch(() => {});
   }
   function stop() { turn++; playing?.stop(); }
   const done = () => { const mine = turn; return tail.then(() => mine === turn); };
-  return { unlock, load, say, stop, done, session };
+  const retry = () => { light = false; store.del('zwaar'); };
+  return { unlock, load, say, stop, done, session, retry };
 })();
 
 /* ---------- Oren ---------- */
 const ears = (() => {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null, dict = null, silence, heard = '', live = null, active = false, viaDict = false, blocked = false;
+  let rec = null, dict = null, silence, heard = '', active = false, viaDict = false, blocked = false;
   const kick = ms => { clearTimeout(silence); silence = setTimeout(() => finish(true), ms); };
-  const show = t => { if (!live) { live = bubble('a', ''); live.classList.add('live'); } live.textContent = t; down(); };
+  const show = t => caption(t);
   function finish(send) {
     if (!active) return; active = false; clearTimeout(silence);
-    const t = heard.trim(); live?.remove(); live = null; heard = '';
+    const t = heard.trim(); heard = '';
     if (viaDict) dict.stop().catch(() => {}); else { try { rec.abort(); } catch {} }
     setMode('rust'); if (send && t) ask(t);
   }
-  function fail(msg) { active = false; clearTimeout(silence); live?.remove(); live = null; heard = ''; setMode('rust'); if (msg) note(msg); }
-  const KB = 'Tip: tik in het tekstvak en gebruik de microfoon op je toetsenbord.';
+  function fail(msg) { active = false; clearTimeout(silence); heard = ''; setMode('rust'); if (msg) note(msg); }
+  const KB = 'Tik op het toetsenbord en gebruik daar de microfoon.';
   function start(auto) {
     if (active) return finish(true);
     if (blocked && auto) return;
@@ -203,16 +243,10 @@ const ears = (() => {
 })();
 
 /* ---------- Scherm ---------- */
-const chat = $('chat');
-const down = () => { chat.scrollTop = chat.scrollHeight; };
-function bubble(who, text) { const e = document.createElement('div'); e.className = 'b ' + who; e.textContent = text; chat.append(e); down(); return e; }
-function note(text) { chat.querySelectorAll('.note').forEach(n => n.remove()); const e = document.createElement('div'); e.className = 'note'; e.textContent = text; chat.append(e); down(); }
-function help() {
-  chat.querySelector('.help')?.remove();
-  const e = document.createElement('div'); e.className = 'help';
-  e.innerHTML = '<b>Je hoeft dit niet alleen te doen</b><p>Praat nu met een mens. Gratis, dag en nacht.</p><a href="tel:113">Bel 113</a><a href="https://www.113.nl" target="_blank" rel="noopener">Chat op 113.nl</a><a href="tel:112">Direct gevaar: 112</a>';
-  chat.append(e); down();
-}
+function caption(t) { $('sub').textContent = t; $('sub').hidden = !cfg.cc || !t; }
+function note(t) { $('note').textContent = t; $('note').hidden = !t; }
+function help() { $('help').hidden = false; }
+$('helpx').onclick = () => { $('help').hidden = true; };
 
 /* ---------- Brein: Claude ---------- */
 let sample = null;
@@ -268,34 +302,33 @@ const SORRY = {
 };
 const clean = t => t.replace(/[*_#`]/g, '').replace(/\p{Extended_Pictographic}/gu, '').replace(/[ \t]+/g, ' ');
 
-let ctl = null;
+const SAD = /verdriet|huil|somber|eenzaam|alleen voel|bang|overleden|begrafenis|kanker|ziek|rotdag|zwaar|moeilijk|pijn|mis hem|mis haar|gescheiden|uit elkaar/i;
+let ctl = null, heavy = false;
 async function ask(text) {
   text = text.trim(); if (!text) return;
   voice.stop(); ctl?.abort(); const my = ctl = new AbortController();
-  chat.querySelectorAll('.note').forEach(n => n.remove());
-  bubble('a', text); hist.push({ role: 'user', content: text }); keep();
+  note(''); caption(''); hist.push({ role: 'user', content: text }); keep();
   const danger = CRISIS.test(text); if (danger) help();
-  setMode('denkt');
-  const el = bubble('s', ''); el.classList.add('dots'); el.innerHTML = '<i></i><i></i><i></i>';
+  heavy = danger || SAD.test(text); face.soft(heavy); setMode('denkt');
   let spoken = 0, full = '';
   const speakUp = (t, end) => {
     if (end) { const rest = t.slice(spoken).trim(); spoken = t.length; if (rest) voice.say(rest); return; }
     let m; const re = /[.!?…]+["'”’)]*\s/g; re.lastIndex = spoken;
     while ((m = re.exec(t))) { const e = m.index + m[0].length; if (e - spoken < 12) continue; voice.say(t.slice(spoken, e).trim()); spoken = e; }
   };
-  const onText = t => { if (my.signal.aborted) return; full = clean(t).trimStart(); if (!full) return; el.classList.remove('dots'); el.textContent = full; down(); speakUp(full); };
+  const onText = t => { if (my.signal.aborted) return; full = clean(t).trimStart(); if (full) speakUp(full); };
   try {
     await Promise.race([caps, new Promise(r => setTimeout(r, 8000))]);
     const msgs = merge(hist.slice(-40));
     const t = await (sample ? viaClaude : viaApi)(msgs, onText, my.signal);
     if (my.signal.aborted) return;
-    full = clean(t).trim(); el.classList.remove('dots'); el.textContent = full; speakUp(full, true);
+    full = clean(t).trim(); speakUp(full, true);
     hist.push({ role: 'assistant', content: full }); keep(); if (danger) help();
     const ok = await voice.done(); if (!ok || my.signal.aborted) return;
-    setMode('rust'); if (cfg.free && cfg.voice !== 'uit' && spokenTurn && !document.hidden) ears.start(true);
+    setMode('rust'); caption(''); if (cfg.free && spokenTurn && !document.hidden) ears.start(true);
   } catch (e) {
-    if (my.signal.aborted) { if (full) { hist.push({ role: 'assistant', content: full }); keep(); } else el.remove(); return; }
-    el.remove(); setMode('rust');
+    if (my.signal.aborted) { if (full) { hist.push({ role: 'assistant', content: full }); keep(); } return; }
+    setMode('rust');
     const k = e instanceof Oops ? e.message : 'net';
     note(SORRY[k] || (k === 'net' ? 'Geen verbinding. Kijk of je internet hebt.' : 'Er ging iets mis (' + k + '). Probeer het nog eens.'));
     if (danger) help(); if (/^sleutel/.test(k)) openSettings();
@@ -309,18 +342,19 @@ function merge(list) { // Claude wil om en om, beginnend bij Ankie
 
 /* ---------- Knoppen ---------- */
 $('begin').onclick = () => {
-  started = true; document.body.classList.remove('start'); $('go').remove();
-  voice.unlock(); voice.load(); hist.forEach(m => bubble(m.role === 'user' ? 'a' : 's', m.content));
+  started = true; document.body.classList.remove('start'); $('go').remove(); voice.unlock(); voice.load();
   const hi = hist.length ? 'Hé Ankie, fijn dat je er weer bent. Hoe gaat het nu met je?' : 'Hé Ankie, ik ben Sjonnie. Fijn dat je er bent. Vertel eens, hoe is het met je?';
-  bubble('s', hi); voice.say(hi); voice.done().then(ok => { if (ok && mode === 'praat') setMode('rust'); });
+  voice.say(hi); voice.done().then(ok => { if (ok && mode === 'praat') { setMode('rust'); caption(''); } });
   if (!inClaude && !store.get('key', '')) openSettings();
 };
-$('mic').onclick = () => { voice.unlock(); if (ears.active) return ears.finish(true); voice.stop(); ctl?.abort(); spokenTurn = true; ears.start(false); };
-$('status').onclick = () => { if (mode === 'praat') { voice.stop(); ctl?.abort(); setMode('rust'); } };
-$('bar').onsubmit = e => { e.preventDefault(); const t = $('txt').value; if (!t.trim()) return; voice.unlock(); if (ears.active) ears.finish(false); $('txt').value = ''; size(); spokenTurn = false; ask(t); };
-$('txt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('bar').requestSubmit(); } };
-const size = () => { const t = $('txt'); t.style.height = '52px'; t.style.height = Math.min(130, t.scrollHeight + 3) + 'px'; }; $('txt').oninput = size;
+$('mic').onclick = () => { voice.unlock(); if (ears.active) return ears.finish(true); voice.stop(); ctl?.abort(); note(''); spokenTurn = true; ears.start(false); };
+$('status').onclick = () => { if (mode === 'praat' || mode === 'denkt') { voice.stop(); ctl?.abort(); caption(''); setMode('rust'); } };
+$('kb').onclick = () => { const o = $('bar').hidden; $('bar').hidden = !o; $('kb').setAttribute('aria-expanded', o); if (o) $('txt').focus(); };
+$('cc').onclick = () => { cfg.cc = !cfg.cc; store.set('cfg2', cfg); showCc(); caption($('sub').textContent); };
+const showCc = () => { $('cc').setAttribute('aria-pressed', cfg.cc); $('cc').style.color = cfg.cc ? 'var(--rose)' : ''; }; showCc();
+$('bar').onsubmit = e => { e.preventDefault(); const t = $('txt').value; if (!t.trim()) return; voice.unlock(); if (ears.active) ears.finish(false); $('txt').value = ''; spokenTurn = false; ask(t); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && ears.active) ears.finish(false); });
+$('voice').onchange = () => { voice.unlock(); voice.stop(); ctl?.abort(); cfg.voice = $('voice').value; cfg.speed = $('speed').value; store.set('cfg2', cfg); voice.retry(); voice.load(); if (started) { voice.say('Hé Ankie, ik ben het, Sjonnie. Klinkt dit fijn?'); voice.done().then(ok => { if (ok && mode === 'praat') { setMode('rust'); caption(''); } }); } };
 
 function openSettings() {
   $('apikey').value = store.get('key', ''); $('keymsg').textContent = ''; $('keybox').hidden = inClaude;
@@ -328,8 +362,7 @@ function openSettings() {
 }
 $('gear').onclick = openSettings;
 $('save').onclick = async () => {
-  const old = cfg.voice; Object.assign(cfg, { voice: $('voice').value, speed: $('speed').value, free: $('free').checked }); store.set('cfg', cfg);
-  if (started && old !== cfg.voice) voice.load();
+  Object.assign(cfg, { voice: $('voice').value, speed: $('speed').value, free: $('free').checked }); store.set('cfg2', cfg);
   const k = $('apikey').value.trim();
   if (!inClaude && k !== store.get('key', '')) {
     if (!k) { store.del('key'); return $('dlg').close(); }
@@ -344,6 +377,10 @@ $('save').onclick = async () => {
 };
 let sure = 0;
 $('wipe').onclick = () => { if (Date.now() - sure > 4000) { sure = Date.now(); $('wipe').textContent = 'Zeker weten? Tik nog eens'; setTimeout(() => $('wipe').textContent = 'Wis gesprek', 4000); return; }
-  voice.stop(); ctl?.abort(); hist = []; store.del('hist'); chat.replaceChildren(); setMode('rust'); $('wipe').textContent = 'Wis gesprek'; $('dlg').close(); };
+  voice.stop(); ctl?.abort(); hist = []; store.del('hist'); caption(''); $('help').hidden = true; setMode('rust'); $('wipe').textContent = 'Wis gesprek'; $('dlg').close(); };
 
-if (!inClaude && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// De service worker bewaart de stem en geeft de stem meer rekenkracht (cross-origin isolation).
+if (!inClaude && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+  let once; try { once = sessionStorage.getItem('sj'); sessionStorage.setItem('sj', '1'); } catch { once = '1'; }
+  if (!self.crossOriginIsolated && !once && !started) location.reload();
+}).catch(() => {});
