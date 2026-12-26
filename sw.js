@@ -1,5 +1,5 @@
 // Stem en lettertypes blijven bewaard; de app zelf wordt steeds ververst.
-const C = 'sjonnie-2';
+const C = 'sjonnie-3';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('sjonnie-') && x !== C).map(x => caches.delete(x)))).then(() => clients.claim())));
 self.addEventListener('fetch', e => {

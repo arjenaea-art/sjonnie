@@ -5,7 +5,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('sjonnie.' + k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem('sjonnie.' + k); } catch {} }
 };
-const cfg = Object.assign({ voice: 'S1', speed: '0.96', free: true, cc: false }, store.get('cfg3', {}));
+const cfg = Object.assign({ voice: 'S1', speed: '0.96', free: true, cc: false, plek: 'water' }, store.get('cfg3', {}));
 let hist = store.get('hist', []);
 let started = false;
 
@@ -33,80 +33,6 @@ Bij mishandeling of geweld thuis: Veilig Thuis, 0800-2000, gratis, dag en nacht.
 
 const CRISIS = /zelfmoord|zie het (leven |allemaal )?niet meer zitten|su[iï]cid|zelfdoding|(wil|hoef|hoeft|kan)\b.{0,24}\b(niet meer|nie meer)\b.{0,8}\b(leven|verder leven|bestaan|wakker worden)|niet meer (willen )?(leven|bestaan)|er (niet meer|een eind|einde) (zijn|aan)|\b(wil|wou|wilde|ga) (liever |gewoon |graag )?(dood|sterven)\b|(liever|beter) dood|een eind(e)? (aan|maken)|mezelf (iets aan ?doen|pijn doen|snijden|verwonden|van kant)|zelfbeschadig|(beter af|beter) zonder mij|uit het leven stappen/i;
 
-/* ---------- Gezicht ---------- */
-const face = (() => {
-  const set = (id, k, v) => $(id).setAttribute(k, v);
-  // o = open, w = halve breedte, r = getuit (oo/oe), s = glimlach
-  function mouth(o, w, r, s) {
-    const L = 201 - w, R = 201 + w, c = 257 - 3.5 * s + o * 2, m = 260.5 - o * 1.5, d = o * 25, f = 5 + 3.5 * r;
-    const up = `M${L} ${c}C${L + 9} ${c + 3 * s} 189 ${m} 201 ${m}C213 ${m} ${R - 9} ${c + 3 * s} ${R} ${c}`;
-    const b = m + 1.2 + d, k = c + 2 + d * .72;
-    const low = `C${R - 2} ${k} ${201 + w * .55} ${b} 201 ${b}C${201 - w * .55} ${b} ${L + 2} ${k} ${L} ${c}Z`;
-    set('mIn', 'd', up + low); set('mclip', 'd', up + low);
-    set('teeth', 'd', `M${L} ${c - 4}H${R}V${m + 5.5}C213 ${m + 7.5} 189 ${m + 7.5} ${L} ${m + 5.5}Z`); set('teeth', 'transform', `translate(0 ${-r * 3})`);
-    set('tong', 'cy', b + 4 - o * 4); set('tong', 'rx', 8 + w * .3); set('tong', 'opacity', Math.min(1, Math.max(0, o * 4 - .8)));
-    set('lipU', 'd', `M${L - 3} ${c - .5}C${L + 8} ${c - 3} 191 ${m - f - 4} 201 ${m - f - 1.5}C211 ${m - f - 4} ${R - 8} ${c - 3} ${R + 3} ${c - .5}C${R - 9} ${c + 3 * s + 1} 213 ${m + 1} 201 ${m + 1}C189 ${m + 1} ${L + 9} ${c + 3 * s + 1} ${L - 3} ${c - .5}Z`);
-    set('lipD', 'd', `M${L - 1} ${c}C${L + 2} ${k} ${201 - w * .55} ${b - .6} 201 ${b - .6}C${201 + w * .55} ${b - .6} ${R - 2} ${k} ${R + 1} ${c}C${R} ${k + 7} ${201 + w * .5} ${b + f + 4.5} 201 ${b + f + 4.5}C${201 - w * .5} ${b + f + 4.5} ${L} ${k + 7} ${L - 1} ${c}Z`);
-  }
-  function jaw(j) { // kaak zakt echt mee
-    const d = `M129 170C127 204 130 ${232 + j * .3} 137 ${254 + j * .6}C143 ${272 + j} 164 ${293 + j} 181 ${301 + j}C193 ${306 + j} 209 ${306 + j} 221 ${301 + j}C238 ${293 + j} 259 ${272 + j} 265 ${254 + j * .6}C272 ${232 + j * .3} 275 204 273 170C273 120 246 92 200 92C154 92 129 120 129 170Z`;
-    set('fA', 'd', d); set('fB', 'd', d); set('chin', 'transform', `translate(0 ${j * 1.3 + 2})`); set('nsh', 'transform', `translate(0 ${j * .8})`);
-  }
-  function lid(c) {
-    const h = 178 + 17 * c, dip = 1 + 8 * c, q = 178 + 25 * c;
-    set('lidL', 'd', `M147 191C154 174 178 173 190 191C178 ${h + dip} 158 ${h + dip} 147 191Z`);
-    set('lidR', 'd', `M212 191C224 173 248 174 255 191C244 ${h + dip} 224 ${h + dip} 212 191Z`);
-    set('lashL', 'd', `M147 192C155 ${q} 177 ${q - 2} 189 191`); set('lashR', 'd', `M213 191C225 ${q - 2} 247 ${q} 255 192`);
-  }
-  const calm = matchMedia('(prefers-reduced-motion:reduce)').matches ? .15 : 1;
-  let mode = 'rust', an, wave, freq, hz, fake = false, soft = false;
-  let O = 0, W = 27, R = 0, E = 0, slow = 0, blink = 0, next = 2, shift = 0, gx = 0, gy = 0, GX = 0, GY = 0, turn = 0, nod = 0, tilt = 0, T = 0, turnT = 0, brow = 0, smile = 1;
-  const band = (a, b) => { let s = 0; const i = Math.round(a / hz), k = Math.round(b / hz); for (let n = i; n < k; n++) s += freq[n]; return s / (k - i) / 255; };
-  function hear(t) { // klank -> mondstand
-    let e = 0, open = 0, wide = 0, round = 0;
-    if (mode === 'praat' && fake) { e = .5 + .5 * Math.sin(t * 13) * Math.sin(t * 4.7); open = e * .6; wide = .5 + .5 * Math.sin(t * 3.1); round = Math.max(0, Math.sin(t * 2.3)) * .6; }
-    else if (mode === 'praat' && an) {
-      an.getFloatTimeDomainData(wave); an.getByteFrequencyData(freq);
-      let s = 0; for (const v of wave) s += v * v; e = Math.min(1, Math.sqrt(s / wave.length) * 6.5);
-      if (e > .04) {
-        const f1 = band(500, 1000), back = band(700, 1300), front = band(1700, 2700), hiss = band(4500, 9000), low = band(200, 450);
-        wide = Math.min(1, Math.max(0, (front - back) * 3.2 + .45)); round = Math.min(1, Math.max(0, (low - f1) * 2.4 + (back - front) * 1.6 - .25));
-        open = e * Math.min(1.25, .45 + f1 * 1.15) * (1 - round * .35); if (hiss > low * .9) { open = Math.min(open, .16); round = 0; wide = Math.max(wide, .7); }
-      }
-    }
-    return { e, open: Math.min(1, open), wide, round };
-  }
-  let last = 0;
-  function frame(ms) {
-    const t = ms / 1000, k = Math.min(3, (ms - last) / 16.7 || 1); last = ms; const ease = v => 1 - Math.pow(1 - v, k);
-    const h = hear(t), talk = mode === 'praat';
-    O += (h.open - O) * ease(h.open > O ? .55 : .38); R += (h.round - R) * ease(.3);
-    const w = h.e > .04 ? 23 + 7 * h.wide - 9 * h.round - h.open * 2 : soft ? 24 : 27; W += (w - W) * ease(.3);
-    smile += ((soft ? .1 : talk ? .65 : mode === 'denkt' ? .45 : 1) - smile) * ease(.06);
-    mouth(O, W, R, smile); jaw(O * 11);
-    // nadruk: wenkbrauwen en knik op de klemtoon
-    E += (h.e - E) * ease(.25); slow += (h.e - slow) * ease(.035); const hit = Math.max(0, E - slow);
-    if (t > next) { blink = 1; next = t + 1.8 + Math.random() * 3.6; if (Math.random() < .2) next = t + .28; }
-    blink = Math.max(0, blink - .115 * k); lid(Math.max(blink > .5 ? (1 - blink) * 2 : blink * 2, .1 + (mode === 'luister' ? .06 : 0)));
-    if (t > shift) { shift = t + (talk ? 1.1 : 1.7) + Math.random() * 2; const away = Math.random() < (talk ? .28 : .12);
-      GX = away ? (Math.random() - .5) * 6 : (Math.random() - .5) * 1; GY = away ? -Math.random() * 2 : 0; turnT = (Math.random() - .5) * (talk ? 2 : .8); T = (Math.random() - .5) * (talk ? 5 : 2) + (mode === 'luister' ? 3.5 : 0); }
-    if (mode === 'denkt') { GX = 3.6; GY = -3; turnT = .7; }
-    gx += (GX - gx) * ease(.3); gy += (GY - gy) * ease(.3); turn += (turnT - turn) * ease(.045); tilt += (T - tilt) * ease(.04); nod += (hit * 9 - nod) * ease(.16);
-    brow += ((mode === 'luister' ? -2.5 : mode === 'denkt' ? -2 : 0) - hit * 9 - brow) * ease(.14);
-    const c = calm, br = Math.sin(t * 1.45) * c, tx = turn * c, ny = nod * c;
-    set('pup', 'transform', `translate(${gx} ${gy})`);
-    set('feat', 'transform', `translate(${tx * 4.5} ${ny * .6})`);
-    set('hairf', 'transform', `translate(${tx * 2} ${-ny * .25})`); set('hairb', 'transform', `translate(${-tx * 2.5} 0)`);
-    set('head', 'transform', `translate(${tx * 2} ${br * 1.1 + ny * .7}) rotate(${(tilt + Math.sin(t * .7) * .7) * c} 201 318)`);
-    set('body', 'transform', `translate(${tx * -.6} ${br * 1.5}) rotate(${tilt * c * .12} 201 700)`);
-    set('brows', 'transform', `translate(0 ${brow})`);
-    requestAnimationFrame(frame);
-  }
-  const frameIt = () => { const wide = innerWidth / innerHeight > .85; $('pic').setAttribute('viewBox', wide ? '-300 -24 1000 600' : '36 -52 328 710'); };
-  addEventListener('resize', frameIt); frameIt(); requestAnimationFrame(frame);
-  return { set(m) { mode = m; shift = 0; }, tap(a, rate) { an = a; wave = new Float32Array(a.fftSize); freq = new Uint8Array(a.frequencyBinCount); hz = rate / a.fftSize; }, fake(v) { fake = v; }, soft(v) { soft = v; } };
-})();
-
 const LABEL = { rust: 'Hij is er', luister: 'Luistert…', denkt: 'Denkt even na…', praat: 'Tik om hem te stoppen' };
 let mode = 'rust';
 function setMode(m, label) { mode = m; face.set(m); $('status').textContent = label || LABEL[m]; $('mic').classList.toggle('on', m === 'luister'); $('mic').setAttribute('aria-label', m === 'luister' ? 'Klaar met praten' : 'Praten'); }
@@ -125,8 +51,8 @@ const voice = (() => {
       // dicht op de microfoon: warm laag, zachte s, rustig volume
       const chain = [add('lowshelf', 170, 4), add('peaking', 350, -1.5, .9), add('peaking', 3000, 1.2, .8), add('highshelf', 7500, -2)];
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -22; comp.ratio.value = 2.6; comp.attack.value = .008; comp.release.value = .18;
-      const vol = ctx.createGain(); vol.gain.value = 1.15; const an = ctx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = .35;
-      [...chain, comp, vol, an, ctx.destination].reduce((a, b) => (a.connect(b), b)); out = chain[0]; face.tap(an, ctx.sampleRate);
+      const vol = ctx.createGain(); vol.gain.value = 1.15;
+      [...chain, comp, vol, ctx.destination].reduce((a, b) => (a.connect(b), b)); out = chain[0];
     }
     session('playback'); ctx.resume().catch(() => {});
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start();
@@ -166,18 +92,18 @@ const voice = (() => {
       const u = new SpeechSynthesisUtterance(text), vs = sy.getVoices().filter(v => /^nl/i.test(v.lang));
       u.lang = 'nl-NL'; u.voice = vs.find(v => /xander|maarten|frank|ruben/i.test(v.name)) || vs.find(v => /^nl.NL/i.test(v.lang)) || vs[0] || null;
       u.rate = +cfg.speed; if (!u.voice || !/xander|maarten|frank|ruben/i.test(u.voice.name)) u.pitch = .75;
-      const end = () => { playing = null; face.fake(false); clearTimeout(g); res(); };
+      const end = () => { playing = null; face.hush(); clearTimeout(g); res(); };
       const g = setTimeout(end, 3000 + text.length * 120);
-      u.onend = u.onerror = end; playing = { stop() { sy.cancel(); end(); } }; face.fake(true); sy.speak(u);
+      u.onend = u.onerror = end; playing = { stop() { sy.cancel(); end(); } }; const t0 = performance.now(); face.speak(lipTrack(text, null, 0, Math.max(.8, text.length * .068 / +cfg.speed)), () => (performance.now() - t0) / 1000); sy.speak(u);
     });
   }
-  function play({ pcm, rate }) {
+  function play({ pcm, rate }, text) {
     return new Promise(res => {
       const b = ctx.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0);
       const s = ctx.createBufferSource(); s.buffer = b; if (rate < 40000) s.playbackRate.value = .93; else if (pick() === 'S1') s.playbackRate.value = LAAG; s.connect(out);
-      const end = () => { clearTimeout(g); playing = null; res(); };
+      const end = () => { clearTimeout(g); playing = null; face.hush(); res(); };
       const g = setTimeout(end, b.duration * 1100 + 2500);
-      s.onended = end; playing = { stop() { try { s.stop(); } catch {} end(); } }; s.start();
+      s.onended = end; playing = { stop() { try { s.stop(); } catch {} end(); } }; const v = s.playbackRate.value, lips = lipTrack(text, pcm, rate), t0 = ctx.currentTime + (ctx.outputLatency || ctx.baseLatency || .02); s.start(); face.speak(lips, () => (ctx.currentTime - t0) * v);
     });
   }
   function say(text) {
@@ -187,7 +113,7 @@ const voice = (() => {
       if (mine !== turn) return;
       const a = pcm && await pcm; if (mine !== turn) return;
       session('playback'); if (ctx.state !== 'running') await Promise.race([ctx.resume(), new Promise(r => setTimeout(r, 400))]).catch(() => {});
-      setMode('praat'); caption(text); await (a ? play(a) : device(text));
+      setMode('praat'); caption(text); await (a ? play(a, text) : device(text));
     }).catch(() => {});
   }
   function stop() { turn++; playing?.stop(); }
@@ -364,11 +290,13 @@ $('cc').onclick = () => { cfg.cc = !cfg.cc; store.set('cfg3', cfg); showCc(); ca
 const showCc = () => { $('cc').setAttribute('aria-pressed', cfg.cc); $('cc').style.color = cfg.cc ? 'var(--rose)' : ''; }; showCc();
 $('bar').onsubmit = e => { e.preventDefault(); const t = $('txt').value; if (!t.trim()) return; voice.unlock(); if (ears.active) ears.finish(false); $('txt').value = ''; spokenTurn = false; ask(t); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && ears.active) ears.finish(false); });
+face.scene(cfg.plek);
+$('plek').onchange = () => { cfg.plek = $('plek').value; store.set('cfg3', cfg); face.scene(cfg.plek); };
 $('voice').onchange = () => { voice.unlock(); voice.stop(); ctl?.abort(); cfg.voice = $('voice').value; cfg.speed = $('speed').value; store.set('cfg3', cfg); voice.retry(); voice.load(); if (started) { voice.say('Hé Ankie, ik ben het, Sjonnie. Klinkt dit fijn?'); voice.done().then(ok => { if (ok && mode === 'praat') { setMode('rust'); caption(''); } }); } };
 
 function openSettings() {
   $('apikey').value = store.get('key', ''); $('keymsg').textContent = ''; $('keybox').hidden = inClaude || !!SERVER;
-  $('voice').value = cfg.voice; $('speed').value = cfg.speed; $('free').checked = cfg.free; if (!$('dlg').open) $('dlg').showModal();
+  $('voice').value = cfg.voice; $('plek').value = cfg.plek; $('speed').value = cfg.speed; $('free').checked = cfg.free; if (!$('dlg').open) $('dlg').showModal();
 }
 $('gear').onclick = openSettings;
 $('save').onclick = async () => {
