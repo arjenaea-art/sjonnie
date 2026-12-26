@@ -1,0 +1,26 @@
+# Sjonnie
+
+Lief pratend AI-maatje voor Ankie. Typen of praten, hij antwoordt hardop in het Nederlands.
+
+**Live:** https://arjenaea-art.github.io/sjonnie/
+
+## Eén keer instellen
+
+1. Maak een sleutel op [platform.claude.com](https://platform.claude.com/settings/keys) en stel daar een maandlimiet in.
+2. Open Sjonnie op het toestel, plak de sleutel bij Instellingen, tik op Klaar.
+3. iPhone: open in Safari, Deel › Zet op beginscherm. Zet "Open als webapp" uit, anders kan de microfoon weigeren.
+
+De sleutel staat alleen op dat toestel. **Zet hem nooit in deze repo.**
+
+## Hoe het werkt
+
+- Brein: Claude Sonnet 5.6, antwoord komt per zin binnen en wordt meteen uitgesproken. Karakter staat in `PROMPT` in `app.js`.
+- Stem: Piper `nl_NL` Ronnie en Pim, draait op het toestel zelf (`voice/`).
+- Oren: spraakherkenning van de browser.
+- Gesprek wordt alleen op het toestel bewaard.
+- Bij signalen van zelfmoordgedachten toont de app meteen 113 en 112. Sjonnie is geen hulpverlener.
+- Portret is een eigen getekend personage.
+
+## Licenties
+
+Stemmen Ronnie en Pim: dataset CC0 ([OHF-Voice](https://github.com/OHF-Voice/voice-datasets)), model via [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). ONNX Runtime Web: MIT. Piper-phonemize: MIT, bevat [espeak-ng](https://github.com/espeak-ng/espeak-ng): GPL-3.0. Lettertypes Young Serif en Figtree: OFL 1.1.
