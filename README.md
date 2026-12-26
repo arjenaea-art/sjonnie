@@ -4,13 +4,19 @@ Lief pratend AI-maatje voor Ankie. Typen of praten, hij antwoordt hardop in het 
 
 **Live:** https://arjenaea-art.github.io/sjonnie/
 
-## Eén keer instellen
+## Eén keer instellen (Ankie vult niks in)
 
-1. Maak een sleutel op [platform.claude.com](https://platform.claude.com/settings/keys) en stel daar een maandlimiet in.
-2. Open Sjonnie op het toestel, plak de sleutel bij Instellingen, tik op Klaar.
-3. iPhone: open in Safari, Deel › Zet op beginscherm. Zet "Open als webapp" uit, anders kan de microfoon weigeren.
+Een klein servertje bij Cloudflare bewaart de Claude-sleutel. De sleutel komt **nooit** in deze openbare repo.
 
-De sleutel staat alleen op dat toestel. **Zet hem nooit in deze repo.**
+1. Maak een sleutel op [platform.claude.com](https://platform.claude.com/settings/keys). Zet tegoed en een maandlimiet aan.
+2. Klik: [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/arjenaea-art/sjonnie/tree/main/server)
+3. Vul `ANTHROPIC_API_KEY` in (de sleutel) en `TOEGANG` (zelfbedachte code, minstens 12 letters en cijfers).
+4. Zet het adres (`https://sjonnie-brein.….workers.dev`) bij `SERVER` in `app.js`.
+5. Stuur Ankie de link `https://arjenaea-art.github.io/sjonnie/#ankie-JOUWCODE`. Eén keer openen is genoeg.
+
+iPhone: open in Safari, Deel › Zet op beginscherm. Zet "Open als webapp" uit, anders kan de microfoon weigeren.
+
+Zolang `SERVER` leeg is, vraagt de app zelf om een sleutel.
 
 ## Hoe het werkt
 

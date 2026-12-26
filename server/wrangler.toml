@@ -1,0 +1,13 @@
+name = "sjonnie-brein"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[observability]
+enabled = false
+
+[[ratelimits]]
+name = "LIMIET"
+namespace_id = "1131"
+  [ratelimits.simple]
+  limit = 20
+  period = 60

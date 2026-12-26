@@ -5,7 +5,7 @@ const store = {
   set(k, v) { try { localStorage.setItem('sjonnie.' + k, JSON.stringify(v)); } catch {} },
   del(k) { try { localStorage.removeItem('sjonnie.' + k); } catch {} }
 };
-const cfg = Object.assign({ voice: 'M5', speed: '0.88', free: true, cc: false }, store.get('cfg2', {}));
+const cfg = Object.assign({ voice: 'S1', speed: '0.96', free: true, cc: false }, store.get('cfg3', {}));
 let hist = store.get('hist', []);
 let started = false;
 
@@ -112,6 +112,7 @@ let mode = 'rust';
 function setMode(m, label) { mode = m; face.set(m); $('status').textContent = label || LABEL[m]; $('mic').classList.toggle('on', m === 'luister'); $('mic').setAttribute('aria-label', m === 'luister' ? 'Klaar met praten' : 'Praten'); }
 
 /* ---------- Stem ---------- */
+const LAAG = .95; // Sjonnies eigen stem: iets lager afgespeeld, tempo blijft gelijk
 const voice = (() => {
   let ctx, out, worker, kind = '', state = 'leeg', n = 0, turn = 0, playing = null, light = false;
   const wait = new Map(), readyCbs = [];
@@ -130,7 +131,7 @@ const voice = (() => {
     session('playback'); ctx.resume().catch(() => {});
     const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start();
   }
-  const pick = () => light && /^M/.test(cfg.voice) ? 'ronnie' : cfg.voice;
+  const pick = () => light && /^[MS]/.test(cfg.voice) ? 'ronnie' : cfg.voice;
   const flush = () => readyCbs.splice(0).forEach(f => f());
   function broken() { // grote stem lukt niet op dit toestel: pak de lichte
     wait.forEach(r => r(null)); wait.clear(); worker?.terminate(); worker = null; const was = kind; kind = ''; state = 'fout';
@@ -157,7 +158,7 @@ const voice = (() => {
   const ready = () => state === 'laadt' ? new Promise(r => readyCbs.push(r)) : Promise.resolve();
   async function synth(text) {
     await ready(); if (state !== 'klaar') return null;
-    const id = ++n; return new Promise(r => { wait.set(id, r); worker.postMessage({ type: 'speak', id, text, voice: pick(), speed: +cfg.speed }); });
+    const id = ++n; return new Promise(r => { wait.set(id, r); worker.postMessage({ type: 'speak', id, text, voice: pick(), speed: +cfg.speed / (pick() === 'S1' ? LAAG : 1) }); });
   }
   function device(text) {
     return new Promise(res => {
@@ -173,7 +174,7 @@ const voice = (() => {
   function play({ pcm, rate }) {
     return new Promise(res => {
       const b = ctx.createBuffer(1, pcm.length, rate); b.copyToChannel(pcm, 0);
-      const s = ctx.createBufferSource(); s.buffer = b; if (rate < 40000) s.playbackRate.value = .93; s.connect(out);
+      const s = ctx.createBufferSource(); s.buffer = b; if (rate < 40000) s.playbackRate.value = .93; else if (pick() === 'S1') s.playbackRate.value = LAAG; s.connect(out);
       const end = () => { clearTimeout(g); playing = null; res(); };
       const g = setTimeout(end, b.duration * 1100 + 2500);
       s.onended = end; playing = { stop() { try { s.stop(); } catch {} end(); } }; s.start();
@@ -253,19 +254,26 @@ let sample = null;
 const inClaude = !!window.claude?.use || /claude(usercontent)?\.(ai|com)$/.test(location.hostname);
 const caps = inClaude ? Promise.all(['sample', 'dictation'].map(n => window.claude?.use?.(n).catch(() => null) ?? null)).then(([s, d]) => { sample = s; if (d) ears.useDict(d); }) : Promise.resolve();
 const MODEL = 'claude-sonnet-5-6';
+/* Adres van het servertje met Arjens sleutel (map server/). Leeg = zelf een sleutel invullen. */
+const SERVER = '';
+{ const m = /^#ankie-([\w-]{8,80})$/.exec(location.hash); // privélink: code één keer onthouden, daarna uit de adresbalk
+  if (m) { store.set('toegang', m[1]); history.replaceState(null, '', location.pathname); } }
+const needsKey = () => !inClaude && !SERVER && !store.get('key', '');
 class Oops extends Error {}
 
 async function viaApi(messages, onText, signal) {
   const key = store.get('key', '');
-  if (!key) throw new Oops('sleutel');
-  const r = await fetch('https://api.anthropic.com/v1/messages', {
+  if (!SERVER && !key) throw new Oops('sleutel');
+  const r = SERVER ? await fetch(SERVER + '/praat', {
+    method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-toegang': store.get('toegang', '') }, body: JSON.stringify({ messages })
+  }) : await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST', signal,
     headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
     body: JSON.stringify({ model: MODEL, max_tokens: 2000, stream: true, output_config: { effort: 'low' }, system: PROMPT, messages })
   });
   if (!r.ok) {
     const m = (await r.json().catch(() => ({})))?.error?.message || '';
-    if (r.status === 401 || r.status === 403) throw new Oops('sleutel-fout');
+    if (r.status === 401 || r.status === 403) throw new Oops(SERVER ? (m === 'toegang' ? 'link' : 'server') : 'sleutel-fout');
     if (/credit|billing/i.test(m)) throw new Oops('tegoed');
     throw new Oops(r.status === 429 || r.status >= 500 ? 'druk' : 'fout ' + r.status);
   }
@@ -295,6 +303,8 @@ async function viaClaude(messages, onText, signal) {
 const SORRY = {
   'sleutel': 'Vul eerst één keer de Claude-sleutel in bij Instellingen.',
   'sleutel-fout': 'De Claude-sleutel klopt niet. Kijk even bij Instellingen.',
+  'link': 'Open één keer de persoonlijke link die je van Arjen kreeg, dan ken ik je weer.',
+  'server': 'Er is iets mis met de sleutel op de server. Vraag Arjen even te kijken.',
   'tegoed': 'Het tegoed van de Claude-sleutel is op.',
   'druk': 'Het is even druk bij Claude. Probeer het zo nog eens.',
   'leeg': 'Daar kwam even geen antwoord op. Zeg het gerust nog eens, op een andere manier.',
@@ -345,26 +355,26 @@ $('begin').onclick = () => {
   started = true; document.body.classList.remove('start'); $('go').remove(); voice.unlock(); voice.load();
   const hi = hist.length ? 'Hé Ankie, fijn dat je er weer bent. Hoe gaat het nu met je?' : 'Hé Ankie, ik ben Sjonnie. Fijn dat je er bent. Vertel eens, hoe is het met je?';
   voice.say(hi); voice.done().then(ok => { if (ok && mode === 'praat') { setMode('rust'); caption(''); } });
-  if (!inClaude && !store.get('key', '')) openSettings();
+  if (needsKey()) openSettings();
 };
 $('mic').onclick = () => { voice.unlock(); if (ears.active) return ears.finish(true); voice.stop(); ctl?.abort(); note(''); spokenTurn = true; ears.start(false); };
 $('status').onclick = () => { if (mode === 'praat' || mode === 'denkt') { voice.stop(); ctl?.abort(); caption(''); setMode('rust'); } };
 $('kb').onclick = () => { const o = $('bar').hidden; $('bar').hidden = !o; $('kb').setAttribute('aria-expanded', o); if (o) $('txt').focus(); };
-$('cc').onclick = () => { cfg.cc = !cfg.cc; store.set('cfg2', cfg); showCc(); caption($('sub').textContent); };
+$('cc').onclick = () => { cfg.cc = !cfg.cc; store.set('cfg3', cfg); showCc(); caption($('sub').textContent); };
 const showCc = () => { $('cc').setAttribute('aria-pressed', cfg.cc); $('cc').style.color = cfg.cc ? 'var(--rose)' : ''; }; showCc();
 $('bar').onsubmit = e => { e.preventDefault(); const t = $('txt').value; if (!t.trim()) return; voice.unlock(); if (ears.active) ears.finish(false); $('txt').value = ''; spokenTurn = false; ask(t); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && ears.active) ears.finish(false); });
-$('voice').onchange = () => { voice.unlock(); voice.stop(); ctl?.abort(); cfg.voice = $('voice').value; cfg.speed = $('speed').value; store.set('cfg2', cfg); voice.retry(); voice.load(); if (started) { voice.say('Hé Ankie, ik ben het, Sjonnie. Klinkt dit fijn?'); voice.done().then(ok => { if (ok && mode === 'praat') { setMode('rust'); caption(''); } }); } };
+$('voice').onchange = () => { voice.unlock(); voice.stop(); ctl?.abort(); cfg.voice = $('voice').value; cfg.speed = $('speed').value; store.set('cfg3', cfg); voice.retry(); voice.load(); if (started) { voice.say('Hé Ankie, ik ben het, Sjonnie. Klinkt dit fijn?'); voice.done().then(ok => { if (ok && mode === 'praat') { setMode('rust'); caption(''); } }); } };
 
 function openSettings() {
-  $('apikey').value = store.get('key', ''); $('keymsg').textContent = ''; $('keybox').hidden = inClaude;
+  $('apikey').value = store.get('key', ''); $('keymsg').textContent = ''; $('keybox').hidden = inClaude || !!SERVER;
   $('voice').value = cfg.voice; $('speed').value = cfg.speed; $('free').checked = cfg.free; if (!$('dlg').open) $('dlg').showModal();
 }
 $('gear').onclick = openSettings;
 $('save').onclick = async () => {
-  Object.assign(cfg, { voice: $('voice').value, speed: $('speed').value, free: $('free').checked }); store.set('cfg2', cfg);
+  Object.assign(cfg, { voice: $('voice').value, speed: $('speed').value, free: $('free').checked }); store.set('cfg3', cfg);
   const k = $('apikey').value.trim();
-  if (!inClaude && k !== store.get('key', '')) {
+  if (!inClaude && !SERVER && k !== store.get('key', '')) {
     if (!k) { store.del('key'); return $('dlg').close(); }
     $('keymsg').textContent = 'Even testen…'; $('save').disabled = true;
     try {
