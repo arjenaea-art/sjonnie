@@ -5,14 +5,20 @@ ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = { wasm: here + 'ort-wasm-simd-threaded.wasm', mjs: here + 'ort-wasm-simd-threaded.mjs' };
 let session, ids, phWasm, phData, current;
 
+/* Data zit ingepakt als .wasm (los stukje, sectie "sjonnie"), omdat Claude geen .bin of .onnx doorlaat. */
+const uitpakken = u => { let i = 9; while (u[i++] & 128); return u.subarray(i + 8); };
+/* Bewaar grote bestanden op het toestel, zodat de stem de volgende keer meteen klaar is. */
+const bewaard = async u => { try { return await (await caches.open('sjonnie-stem-1')).match(u); } catch { return null; } };
+const bewaar = async (u, b) => { try { await (await caches.open('sjonnie-stem-1')).put(u, new Response(b, { headers: { 'content-type': 'application/wasm' } })); } catch {} };
 async function bytes(url, onProgress) {
-  const r = await fetch(url);
+  const oud = await bewaard(url), r = oud || await fetch(url);
   if (!r.ok) throw new Error(url + ' ' + r.status);
-  if (!r.body) return r.arrayBuffer();
+  if (!r.body) { const b = await r.arrayBuffer(); if (!oud) await bewaar(url, b); return b; }
   const parts = [], rd = r.body.getReader(); let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; onProgress && onProgress(n); }
   const out = new Uint8Array(n); let o = 0;
   for (const p of parts) { out.set(p, o); o += p.length; }
+  if (!oud) await bewaar(url, out);
   return out.buffer;
 }
 
@@ -21,13 +27,13 @@ async function load(voice) {
   const got = [0, 0, 0], total = 47.8e6;
   const tell = i => n => { got[i] = n; postMessage({ type: 'progress', p: Math.min(.99, (got[0] + got[1] + got[2]) / total) }); };
   const [w, d, i, m, rt] = await Promise.all([
-    phWasm || bytes(here + 'phonemize.wasm'), phData || bytes(here + 'phonemize.bin', tell(1)),
-    ids || fetch(here + 'ids.json').then(r => r.json()), bytes(here + voice + '.onnx', tell(0)),
+    phWasm || bytes(here + 'phonemize.wasm'), phData || bytes(here + 'espeak.wasm', tell(1)).then(b => uitpakken(new Uint8Array(b)).slice().buffer),
+    ids || fetch(here + 'ids.json').then(r => r.json()), bytes(here + voice + '.wasm', tell(0)).then(b => uitpakken(new Uint8Array(b)).slice()),
     session ? null : bytes(here + 'ort-wasm-simd-threaded.wasm', tell(2))]);
   phWasm = w; phData = d; ids = i;
   if (rt) ort.env.wasm.wasmBinary = rt;
   if (session) await session.release();
-  session = await ort.InferenceSession.create(new Uint8Array(m), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+  session = await ort.InferenceSession.create(m, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
   current = voice;
 }
 

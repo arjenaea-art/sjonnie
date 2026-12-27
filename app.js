@@ -274,6 +274,7 @@ async function ask(text) {
   try {
     await Promise.race([caps, new Promise(r => setTimeout(r, 8000))]);
     const msgs = merge(hist.slice(-40));
+    if (inClaude && !sample) throw new Oops('toestemming');
     const t = await (sample ? viaClaude : viaApi)(msgs, onText, my.signal);
     if (my.signal.aborted) return;
     full = clean(t).trim(); speakUp(full, true);

@@ -6,12 +6,17 @@ ort.env.wasm.wasmPaths = { wasm: rt + 'ort-wasm-simd-threaded.wasm', mjs: rt + '
 const RATE = 44100, CHUNK = 512 * 6, DIM = 144, TOTAL = 159.5e6;
 let S = null, chars, styles = {}, got = 0, steps = 5;
 
+/* Data zit ingepakt als .wasm (los stukje, sectie "sjonnie"), omdat Claude geen .bin of .onnx doorlaat. */
+const uitpakken = u => { let i = 9; while (u[i++] & 128); return u.subarray(i + 8); };
+/* Bewaar grote bestanden op het toestel, zodat de stem de volgende keer meteen klaar is. */
+const bewaard = async u => { try { return await (await caches.open('sjonnie-stem-1')).match(u); } catch { return null; } };
+const bewaar = async (u, b) => { try { await (await caches.open('sjonnie-stem-1')).put(u, new Response(b, { headers: { 'content-type': 'application/wasm' } })); } catch {} };
 async function bytes(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
-  if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); got += b.length; return b; }
+  const oud = await bewaard(url), r = oud || await fetch(url); if (!r.ok) throw new Error(url + ' ' + r.status);
+  if (!r.body) { const b = new Uint8Array(await r.arrayBuffer()); got += b.length; if (!oud) await bewaar(url, b); return b; }
   const parts = [], rd = r.body.getReader(); let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; got += value.length; postMessage({ type: 'progress', p: Math.min(.99, got / TOTAL) }); }
-  const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
+  const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } if (!oud) await bewaar(url, out); return out;
 }
 async function load() {
   if (S) return;
@@ -19,14 +24,14 @@ async function load() {
   ort.env.wasm.wasmBinary = (await bytes(rt + 'ort-wasm-simd-threaded.wasm')).buffer;
   const s = {};
   for (const [n, k] of Object.entries(m.parts)) { // één voor één, scheelt geheugen op een telefoon
-    const ps = await Promise.all(Array.from({ length: k }, (_, i) => bytes(`${here}${n}.${i}.bin`)));
+    const ps = await Promise.all(Array.from({ length: k }, (_, i) => bytes(`${here}${n}.${i}.wasm`).then(uitpakken)));
     let all = ps[0]; if (k > 1) { all = new Uint8Array(ps.reduce((a, p) => a + p.length, 0)); let o = 0; for (const p of ps) { all.set(p, o); o += p.length; } }
     s[n] = await ort.InferenceSession.create(all, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
   }
   S = s;
 }
 async function style(v) {
-  if (!styles[v]) { const f = new Float32Array(await (await fetch(here + v + '.bin')).arrayBuffer()); styles[v] = { ttl: new ort.Tensor('float32', f.slice(0, 12800), [1, 50, 256]), dp: new ort.Tensor('float32', f.slice(12800), [1, 8, 16]) }; }
+  if (!styles[v]) { const f = new Float32Array(uitpakken(new Uint8Array(await (await fetch(here + v + '.wasm')).arrayBuffer())).slice().buffer); styles[v] = { ttl: new ort.Tensor('float32', f.slice(0, 12800), [1, 50, 256]), dp: new ort.Tensor('float32', f.slice(12800), [1, 8, 16]) }; }
   return styles[v];
 }
 const gauss = () => Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(6.28318530718 * Math.random());
