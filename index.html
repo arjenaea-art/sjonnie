@@ -79,12 +79,12 @@ dialog p{font-size:14px;margin:6px 0;color:#4b5a53}dialog a{color:#0e5a48}
 <div class="go" id="go"><h2>Hé Ankie</h2><p>Sjonnie luistert. Praat of typ, wat jij fijn vindt.</p><button class="big" id="begin">Praat met Sjonnie</button><small>Sjonnie is een AI, geen mens. Eerste keer laadt zijn stem (160 MB, liefst op wifi).</small></div>
 
 <dialog id="dlg"><h2>Instellingen</h2>
-<div id="keybox"><label for="apikey">Claude API-sleutel</label><input id="apikey" type="password" autocomplete="off" placeholder="sk-ant-…"><p>Eenmalig invullen. Blijft alleen op dit toestel. Maak er een op <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> en stel daar een maandlimiet in.</p><p id="keymsg" role="status"></p></div>
+<div id="keybox"><label for="apikey">Sleutel van Gemini of Claude</label><input id="apikey" type="password" autocomplete="off" placeholder="Plak hier je sleutel"><p>Eenmalig invullen. Blijft alleen op dit toestel. Maak er een bij <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> of <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">Claude</a>. Zet betaling en een maandlimiet aan.</p><p id="keymsg" role="status"></p></div>
 <label for="voice">Stem</label><select id="voice"><option value="S1">Diep en zelfverzekerd</option><option value="M5">Warm en zacht</option><option value="M2">Diep en rustig</option><option value="M3">Helder en zeker</option><option value="ronnie">Licht, voor trage telefoon</option><option value="toestel">Stem van dit toestel</option></select><p>Kies er een, dan hoor je hem meteen.</p>
 <label for="plek">Achtergrond</label><select id="plek"><option value="water">Avond aan het water</option><option value="bar">In de bar</option></select>
 <label for="speed">Tempo</label><select id="speed"><option value="0.88">Loom</option><option value="0.96">Normaal</option><option value="1.1">Vlot</option></select>
 <label class="row"><input type="checkbox" id="free"> Doorpraten: na elk antwoord luistert hij weer</label>
-<p>Het gesprek staat alleen op dit toestel. Wat je zegt gaat naar Claude (Anthropic) voor het antwoord. Praten gebruikt de spraakherkenning van je browser.</p>
+<p>Het gesprek staat alleen op dit toestel. Wat je zegt gaat naar Gemini (Google) of Claude (Anthropic) voor het antwoord. Praten gebruikt de spraakherkenning van je browser.</p>
 <div class="foot"><button class="lt" id="wipe">Wis gesprek</button><button class="dk" id="save">Klaar</button></div></dialog>
 <script src="gezicht.js"></script>
 <script src="app.js"></script>

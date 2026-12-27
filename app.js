@@ -187,21 +187,38 @@ const SERVER = '';
 const needsKey = () => !inClaude && !SERVER && !store.get('key', '');
 class Oops extends Error {}
 
+/* Twee breinen: een sleutel die met sk-ant begint is Claude, elke andere is Gemini. */
+const isClaude = k => k.startsWith('sk-ant');
+const GEMINI = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'], GAPI = 'https://generativelanguage.googleapis.com/v1beta/models';
+const claudeReq = (key, messages) => ['https://api.anthropic.com/v1/messages', { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+  { model: MODEL, max_tokens: 2000, stream: true, output_config: { effort: 'low' }, system: PROMPT, messages }];
+const geminiReq = (key, messages, model, think) => [`${GAPI}/${model}:streamGenerateContent?alt=sse`, { 'content-type': 'application/json', 'x-goog-api-key': key },
+  { systemInstruction: { parts: [{ text: PROMPT }] }, contents: messages.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.content }] })), generationConfig: { maxOutputTokens: 2000, ...(think ? { thinkingConfig: { thinkingLevel: 'low' } } : {}) } }];
+
 async function viaApi(messages, onText, signal) {
   const key = store.get('key', '');
   if (!SERVER && !key) throw new Oops('sleutel');
-  const r = SERVER ? await fetch(SERVER + '/praat', {
-    method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-toegang': store.get('toegang', '') }, body: JSON.stringify({ messages })
-  }) : await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST', signal,
-    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-    body: JSON.stringify({ model: MODEL, max_tokens: 2000, stream: true, output_config: { effort: 'low' }, system: PROMPT, messages })
-  });
+  const tries = SERVER ? [[SERVER + '/praat', { 'content-type': 'application/json', 'x-toegang': store.get('toegang', '') }, { messages }]]
+    : isClaude(key) ? [claudeReq(key, messages)] : [geminiReq(key, messages, GEMINI[0], true), geminiReq(key, messages, GEMINI[1], true), geminiReq(key, messages, GEMINI[1], false)];
+  let last;
+  for (let i = 0; i < tries.length; i++) {
+    // te lang stil? dan het snellere model
+    const more = i < tries.length - 1, own = new AbortController(), stop = () => own.abort(); signal.addEventListener('abort', stop); let slow = false; const clock = more ? setTimeout(() => { slow = true; own.abort(); }, 9000) : 0;
+    try { return await stream(tries[i], t => { clearTimeout(clock); onText(t); }, own.signal); }
+    catch (e) { if (signal.aborted) throw e; last = slow ? new Oops('druk') : e; if (!more || !(slow || e.retry)) throw last; }
+    finally { clearTimeout(clock); signal.removeEventListener('abort', stop); }
+  }
+  throw last;
+}
+async function stream([url, headers, body], onText, signal) {
+  const r = await fetch(url, { method: 'POST', signal, headers, body: JSON.stringify(body) });
+  const oops = (k, retry) => Object.assign(new Oops(k), { retry });
   if (!r.ok) {
-    const m = (await r.json().catch(() => ({})))?.error?.message || '';
-    if (r.status === 401 || r.status === 403) throw new Oops(SERVER ? (m === 'toegang' ? 'link' : 'server') : 'sleutel-fout');
-    if (/credit|billing/i.test(m)) throw new Oops('tegoed');
-    throw new Oops(r.status === 429 || r.status >= 500 ? 'druk' : 'fout ' + r.status);
+    let err = await r.json().catch(() => ({})); if (Array.isArray(err)) err = err[0] || {}; const m = err?.error?.message || '';
+    if (m === 'toegang') throw oops('link');
+    if (r.status === 401 || r.status === 403 || /api key/i.test(m)) throw oops(SERVER ? 'server' : 'sleutel-fout');
+    if (/credit|billing|prepay/i.test(m)) throw oops('tegoed');
+    throw oops(r.status === 429 || r.status >= 500 ? 'druk' : 'fout ' + r.status, true);
   }
   const rd = r.body.getReader(), dec = new TextDecoder(); let buf = '', text = '', refused = false;
   for (;;) {
@@ -210,13 +227,14 @@ async function viaApi(messages, onText, signal) {
     while ((i = buf.indexOf('\n')) >= 0) {
       const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
       if (!line.startsWith('data:')) continue;
-      const ev = JSON.parse(line.slice(5));
-      if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') { text += ev.delta.text; onText(text); }
-      if (ev.type === 'message_delta' && ev.delta.stop_reason === 'refusal') refused = true;
-      if (ev.type === 'error') throw new Oops('druk');
+      let ev; try { ev = JSON.parse(line.slice(5)); } catch { continue; }
+      const c = ev.candidates?.[0], add = ev.type === 'content_block_delta' && ev.delta.type === 'text_delta' ? ev.delta.text : (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+      if (add) { text += add; onText(text); }
+      if (ev.delta?.stop_reason === 'refusal' || ev.promptFeedback?.blockReason || /SAFETY|PROHIBITED|BLOCKLIST/.test(c?.finishReason || '')) refused = true;
+      if (ev.type === 'error' || ev.error) throw oops('druk', !text);
     }
   }
-  if (refused || !text.trim()) throw new Oops('leeg');
+  if (!text.trim() || refused && text.length < 20) throw oops('leeg', !refused);
   return text;
 }
 async function viaClaude(messages, onText, signal) {
@@ -227,12 +245,12 @@ async function viaClaude(messages, onText, signal) {
   } catch (e) { if (e instanceof Oops || e?.name === 'AbortError') throw e; throw new Oops(e?.code === 'not_granted' ? 'toestemming' : 'druk'); }
 }
 const SORRY = {
-  'sleutel': 'Vul eerst één keer de Claude-sleutel in bij Instellingen.',
-  'sleutel-fout': 'De Claude-sleutel klopt niet. Kijk even bij Instellingen.',
+  'sleutel': 'Vul eerst één keer de sleutel in bij Instellingen.',
+  'sleutel-fout': 'De sleutel klopt niet. Kijk even bij Instellingen.',
   'link': 'Open één keer de persoonlijke link die je van Arjen kreeg, dan ken ik je weer.',
   'server': 'Er is iets mis met de sleutel op de server. Vraag Arjen even te kijken.',
-  'tegoed': 'Het tegoed van de Claude-sleutel is op.',
-  'druk': 'Het is even druk bij Claude. Probeer het zo nog eens.',
+  'tegoed': 'Het tegoed van de sleutel is op.',
+  'druk': 'Het is even druk. Probeer het zo nog eens.',
   'leeg': 'Daar kwam even geen antwoord op. Zeg het gerust nog eens, op een andere manier.',
   'toestemming': 'Geef deze app toestemming om Claude te gebruiken, dan kan ik antwoorden.'
 };
@@ -306,8 +324,8 @@ $('save').onclick = async () => {
     if (!k) { store.del('key'); return $('dlg').close(); }
     $('keymsg').textContent = 'Even testen…'; $('save').disabled = true;
     try {
-      const r = await fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } });
-      if (r.status === 401 || r.status === 403) { $('keymsg').textContent = 'Deze sleutel werkt niet. Heb je hem helemaal gekopieerd?'; return; }
+      const r = await (isClaude(k) ? fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } }) : fetch(GAPI + '?pageSize=1', { headers: { 'x-goog-api-key': k } }));
+      if ([400, 401, 403].includes(r.status)) { $('keymsg').textContent = 'Deze sleutel werkt niet. Heb je hem helemaal gekopieerd?'; return; }
       store.set('key', k);
     } catch { $('keymsg').textContent = 'Geen verbinding, probeer het nog eens.'; return; } finally { $('save').disabled = false; }
   }

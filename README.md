@@ -4,23 +4,24 @@ Lief pratend AI-maatje voor Ankie. Typen of praten, hij antwoordt hardop in het 
 
 **Live:** https://arjenaea-art.github.io/sjonnie/
 
-## Eén keer instellen (Ankie vult niks in)
+## Eén keer instellen
 
-Een klein servertje bij Cloudflare bewaart de Claude-sleutel. De sleutel komt **nooit** in deze openbare repo.
+De sleutel komt **nooit** in deze openbare repo. Kies een van twee manieren.
 
-1. Maak een sleutel op [platform.claude.com](https://platform.claude.com/settings/keys). Zet tegoed en een maandlimiet aan.
-2. Klik: [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/arjenaea-art/sjonnie/tree/main/server)
-3. Vul `ANTHROPIC_API_KEY` in (de sleutel) en `TOEGANG` (zelfbedachte code, minstens 12 letters en cijfers).
-4. Zet het adres (`https://sjonnie-brein.….workers.dev`) bij `SERVER` in `app.js`.
-5. Stuur Ankie de link `https://arjenaea-art.github.io/sjonnie/#ankie-JOUWCODE`. Eén keer openen is genoeg.
+**Snel:** open Sjonnie op het toestel van Ankie, plak bij Instellingen een sleutel van [Google AI Studio](https://aistudio.google.com/apikey) (Gemini) of [Claude](https://platform.claude.com/settings/keys), tik op Klaar. Hij blijft alleen op dat toestel. Zet bij de aanbieder betaling en een maandlimiet aan.
+
+**Met servertje (Ankie vult niks in, werkt op elk toestel):**
+
+1. Klik: [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/arjenaea-art/sjonnie/tree/main/server)
+2. Vul `AI_SLEUTEL` in (Gemini of Claude) en `TOEGANG` (zelfbedachte code, minstens 12 letters en cijfers).
+3. Zet het adres (`https://sjonnie-brein.….workers.dev`) bij `SERVER` in `app.js`.
+4. Stuur Ankie de link `https://arjenaea-art.github.io/sjonnie/#ankie-JOUWCODE`. Eén keer openen is genoeg.
 
 iPhone: open in Safari, Deel › Zet op beginscherm. Zet "Open als webapp" uit, anders kan de microfoon weigeren.
 
-Zolang `SERVER` leeg is, vraagt de app zelf om een sleutel.
-
 ## Hoe het werkt
 
-- Brein: Claude Sonnet 5.6, antwoord komt per zin binnen en wordt meteen uitgesproken. Karakter staat in `PROMPT` in `app.js`.
+- Brein: Gemini 3.8 Flash of Claude Sonnet 5.6, afhankelijk van de sleutel. Antwoord komt per zin binnen en wordt meteen uitgesproken. Karakter staat in `PROMPT` in `app.js`.
 - Stem: Supertonic 3 (`stem/`), drie mannenstemmen, draait op het toestel zelf. Lukt dat niet, dan de lichte stem Piper Ronnie (`voice/`).
 - Gezicht: 3D-model, vooraf gerenderd in Blender (45 mondstanden, 27 oogstanden, 4 wenkbrauwstanden). `gezicht.js` mengt en beweegt dat live met WebGL2.
 - Lipbeweging: elke zin wordt klank voor klank op de tijd van zijn stem gelegd.

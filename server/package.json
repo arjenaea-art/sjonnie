@@ -5,7 +5,7 @@
   "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
   "devDependencies": { "wrangler": "^4.40.0" },
   "cloudflare": { "bindings": {
-    "ANTHROPIC_API_KEY": { "description": "Je Claude-sleutel van platform.claude.com (begint met sk-ant-). Blijft geheim op Cloudflare." },
+    "AI_SLEUTEL": { "description": "Je sleutel van Gemini (aistudio.google.com) of Claude (platform.claude.com). Blijft geheim op Cloudflare." },
     "TOEGANG": { "description": "Verzin een code van minstens 12 letters en cijfers, zonder spaties. Komt in de link voor Ankie." }
   } }
 }
